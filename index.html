@@ -1,0 +1,3649 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Маленький Герой</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;600;800&family=Nunito:wght@300;400;600;700&display=swap');
+
+:root {
+  --sun: #FFB703;
+  --sky: #219EBC;
+  --grass: #70C947;
+  --earth: #1a1a2e;
+  --deep: #0d0d1a;
+  --card: #16213e;
+  --card2: #1a2744;
+  --text: #f0f4ff;
+  --soft: #8899bb;
+  --danger: #ff6b6b;
+  --success: #70C947;
+  --accent: #FFB703;
+  --purple: #b482ff;
+  --radius: 18px;
+  --tr: all 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: 'Nunito', sans-serif; background: var(--deep); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+.sky-bg { position: fixed; inset: 0; z-index: 0; background: radial-gradient(ellipse at 20% 10%, #0a1628 0%, #0d0d1a 60%); }
+.star { position: absolute; border-radius: 50%; background: #fff; animation: twinkle 3s infinite; }
+@keyframes twinkle { 0%,100%{opacity:.3} 50%{opacity:1} }
+
+#app { position: relative; z-index: 1; max-width: 480px; margin: 0 auto; padding: 0 0 88px; min-height: 100vh; }
+
+/* HEADER */
+.header { padding: 22px 20px 14px; display: flex; align-items: center; justify-content: space-between; }
+.header-title { font-family: 'Unbounded', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 2px; color: var(--sun); text-transform: uppercase; }
+.clock { font-family: 'Unbounded', sans-serif; font-size: 22px; font-weight: 800; color: var(--text); }
+.date-str { font-size: 11px; color: var(--soft); text-align: right; margin-top: 2px; }
+
+/* HERO */
+.hero { margin: 0 16px 18px; background: linear-gradient(135deg, #1c3461 0%, #0f2040 100%); border-radius: var(--radius); padding: 20px 18px; position: relative; overflow: hidden; border: 1px solid rgba(255,183,3,.15); }
+.hero::before { content:''; position:absolute; top:-30px; right:-30px; width:120px; height:120px; background: radial-gradient(circle, rgba(255,183,3,.18) 0%, transparent 70%); border-radius:50%; }
+.hero-emoji { font-size: 44px; margin-bottom: 6px; }
+.hero-name { font-family: 'Unbounded', sans-serif; font-size: 17px; font-weight: 800; color: var(--sun); }
+.hero-sub { font-size: 13px; color: var(--soft); margin-top: 4px; }
+.hero-age { position: absolute; top: 18px; right: 18px; background: rgba(255,183,3,.12); border: 1px solid rgba(255,183,3,.28); border-radius: 10px; padding: 5px 11px; font-family: 'Unbounded', sans-serif; font-size: 10px; color: var(--sun); text-align: center; }
+
+/* TABS */
+.tabs { display: flex; gap: 7px; padding: 0 16px 14px; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex-shrink: 0; padding: 7px 14px; border-radius: 50px; font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 700; border: none; cursor: pointer; background: var(--card); color: var(--soft); transition: var(--tr); }
+.tab.active { background: var(--sun); color: var(--deep); }
+
+/* SECTIONS */
+.section { display: none; padding: 0 16px; animation: fadeUp .35s ease; }
+.section.active { display: block; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+/* CARDS */
+.card { background: var(--card); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; border: 1px solid rgba(255,255,255,.05); }
+.card-title { font-family: 'Unbounded', sans-serif; font-size: 11px; font-weight: 600; color: var(--sun); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+.card-text { font-size: 14px; color: var(--soft); line-height: 1.65; }
+.section-title { font-family: 'Unbounded', sans-serif; font-size: 14px; font-weight: 800; color: var(--text); margin-bottom: 14px; padding-top: 4px; }
+
+/* DAY PROGRESS */
+.day-progress { display: flex; align-items: center; gap: 16px; background: var(--card); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 14px; }
+.prog-text { flex: 1; }
+.prog-label { font-family: 'Unbounded', sans-serif; font-size: 11px; color: var(--soft); text-transform: uppercase; letter-spacing: 1px; }
+.prog-val { font-family: 'Unbounded', sans-serif; font-size: 20px; font-weight: 800; color: var(--sun); margin-top: 4px; }
+.progress-ring { width: 64px; height: 64px; flex-shrink: 0; }
+
+/* DAY GRID */
+.day-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 10px 0; }
+.day-btn { background: var(--card2); border-radius: 10px; padding: 9px 3px; text-align: center; cursor: pointer; border: 1px solid transparent; color: var(--text); transition: var(--tr); font-family: 'Nunito', sans-serif; }
+.day-btn:hover, .day-btn.active { background: rgba(33,158,188,.22); border-color: var(--sky); }
+.day-btn .dname { font-size: 9px; color: var(--soft); }
+.day-btn .dnum { font-family: 'Unbounded', sans-serif; font-size: 13px; font-weight: 700; color: var(--text); margin-top: 3px; }
+
+/* ROUTINE TIMELINE */
+.routine-timeline { margin-bottom: 6px; }
+.rt-item { display: flex; gap: 12px; padding: 9px 0; position: relative; }
+.rt-item:not(:last-child)::after { content:''; position:absolute; left:18px; top:34px; bottom:-6px; width:2px; background:rgba(255,255,255,.06); }
+.rt-dot { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; margin-top: 3px; display: flex; align-items: center; justify-content: center; font-size: 10px; }
+.rt-dot-morning { background: rgba(255,183,3,.28); }
+.rt-dot-day { background: rgba(33,158,188,.28); }
+.rt-dot-evening { background: rgba(112,201,71,.18); }
+.rt-dot-night { background: rgba(100,100,150,.28); }
+.rt-title { font-size: 14px; font-weight: 700; color: var(--text); }
+.rt-desc { font-size: 12px; color: var(--soft); margin-top: 2px; line-height: 1.5; }
+
+/* EXERCISE CARDS */
+.ex-card { background: var(--card2); border-radius: var(--radius); margin-bottom: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,.05); }
+.ex-header { display: flex; align-items: center; gap: 12px; padding: 15px 16px; cursor: pointer; }
+.ex-emoji { font-size: 26px; flex-shrink: 0; }
+.ex-info { flex: 1; }
+.ex-name { font-family: 'Unbounded', sans-serif; font-size: 11px; font-weight: 600; color: var(--text); }
+.ex-meta { font-size: 11px; color: var(--soft); margin-top: 3px; }
+.ex-status { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--soft); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px; transition: var(--tr); }
+.ex-status.done { background: var(--success); border-color: var(--success); }
+.ex-body { display: none; padding: 0 16px 16px; }
+.ex-body.open { display: block; animation: fadeUp .3s ease; }
+.ex-desc { font-size: 13px; color: var(--soft); line-height: 1.7; margin-bottom: 12px; }
+
+/* TAGS */
+.tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.tag { padding: 3px 9px; border-radius: 50px; font-size: 11px; font-weight: 700; }
+.tag-lang   { background: rgba(112,201,71,.14); color: var(--grass); }
+.tag-phys   { background: rgba(33,158,188,.14); color: var(--sky); }
+.tag-mind   { background: rgba(255,183,3,.14); color: var(--sun); }
+.tag-social { background: rgba(255,107,107,.14); color: var(--danger); }
+.tag-self   { background: rgba(180,130,255,.14); color: var(--purple); }
+
+/* SCRIPT BOX */
+.script-box { background: rgba(255,183,3,.05); border: 1px solid rgba(255,183,3,.18); border-radius: 12px; padding: 11px 13px; margin-bottom: 10px; }
+.script-title { font-size: 11px; font-weight: 700; color: var(--sun); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .5px; }
+.script-text { font-size: 13px; color: var(--soft); line-height: 1.6; font-style: italic; }
+
+/* ADULT BOX */
+.adult-section { background: rgba(180,130,255,.07); border: 1px solid rgba(180,130,255,.15); border-radius: 12px; padding: 13px; margin-bottom: 12px; }
+.adult-title { font-size: 11px; font-weight: 700; color: var(--purple); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+.adult-text { font-size: 13px; color: var(--soft); line-height: 1.6; }
+
+/* PARENT TRIGGER */
+.trigger-card { background: linear-gradient(135deg, rgba(255,183,3,.12) 0%, rgba(255,183,3,.05) 100%); border: 1px solid rgba(255,183,3,.3); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; display: flex; align-items: flex-start; gap: 10px; }
+.trigger-icon { font-size: 22px; flex-shrink: 0; }
+.trigger-title { font-size: 12px; font-weight: 700; color: var(--sun); margin-bottom: 3px; }
+.trigger-text { font-size: 12px; color: var(--soft); line-height: 1.5; }
+
+/* TIMER */
+.timer-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.timer-display { font-family: 'Unbounded', sans-serif; font-size: 22px; font-weight: 800; color: var(--sun); min-width: 75px; }
+.timer-bar-wrap { flex: 1; height: 6px; background: rgba(255,255,255,.09); border-radius: 3px; overflow: hidden; }
+.timer-bar { height: 100%; background: linear-gradient(90deg, var(--sky), var(--sun)); border-radius: 3px; width: 100%; transition: width 1s linear; }
+
+/* BUTTONS */
+.btn-row { display: flex; gap: 8px; }
+.btn { flex: 1; padding: 11px; border-radius: 11px; font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 700; border: none; cursor: pointer; transition: var(--tr); }
+.btn-start { background: var(--grass); color: #fff; }
+.btn-stop  { background: var(--danger); color: #fff; }
+.btn-done  { background: var(--sun); color: var(--deep); }
+.btn-sky   { background: var(--sky); color: #fff; }
+.btn:active { transform: scale(.97); }
+
+/* NOTES */
+.notes-area { width: 100%; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09); border-radius: 10px; padding: 10px 12px; color: var(--text); font-family: 'Nunito', sans-serif; font-size: 13px; resize: none; outline: none; margin-bottom: 8px; min-height: 65px; }
+.notes-area:focus { border-color: var(--sky); }
+
+/* WEEK GRID */
+.week-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+.week-btn { background: var(--card2); border: 1px solid rgba(255,255,255,.06); border-radius: 12px; padding: 12px 6px; text-align: center; cursor: pointer; transition: var(--tr); color: var(--text); }
+.week-btn.active { background: rgba(255,183,3,.15); border-color: var(--sun); }
+.week-btn .wnum { font-family: 'Unbounded', sans-serif; font-size: 16px; font-weight: 800; color: var(--sun); }
+.week-btn .wlabel { font-size: 10px; color: var(--soft); margin-top: 2px; }
+
+/* WEEK DETAIL */
+.week-goal-card { background: linear-gradient(135deg, rgba(33,158,188,.13) 0%, rgba(112,201,71,.08) 100%); border: 1px solid rgba(33,158,188,.22); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 14px; }
+.week-goal-title { font-family: 'Unbounded', sans-serif; font-size: 11px; color: var(--sky); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.week-goal-list { list-style: none; }
+.week-goal-list li { font-size: 13px; color: var(--soft); padding: 4px 0; display: flex; gap: 8px; }
+.week-goal-list li::before { content: '→'; color: var(--sky); flex-shrink: 0; }
+
+.tip-box { background: rgba(112,201,71,.07); border-left: 3px solid var(--grass); border-radius: 0 10px 10px 0; padding: 10px 14px; margin: 10px 0; font-size: 13px; color: var(--soft); line-height: 1.6; }
+.info-box { background: rgba(33,158,188,.08); border-left: 3px solid var(--sky); border-radius: 0 10px 10px 0; padding: 10px 14px; margin: 10px 0; font-size: 13px; color: var(--soft); line-height: 1.6; }
+.warn-box { background: rgba(255,107,107,.08); border-left: 3px solid var(--danger); border-radius: 0 10px 10px 0; padding: 10px 14px; margin: 10px 0; font-size: 13px; color: var(--soft); line-height: 1.6; }
+
+/* FOOD SECTION */
+.meal-card { background: var(--card); border-radius: var(--radius); margin-bottom: 14px; overflow: hidden; border: 1px solid rgba(255,255,255,.06); }
+.meal-header { display: flex; align-items: center; gap: 12px; padding: 16px 18px; cursor: pointer; }
+.meal-emoji { font-size: 30px; flex-shrink: 0; }
+.meal-time { font-size: 11px; color: var(--soft); margin-top: 3px; }
+.meal-body { display: none; padding: 0 18px 18px; }
+.meal-body.open { display: block; animation: fadeUp .3s ease; }
+
+.option-card { background: var(--card2); border-radius: 12px; padding: 13px 14px; margin-bottom: 10px; border: 1px solid rgba(255,255,255,.05); }
+.option-name { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+.option-ing { font-size: 12px; color: var(--soft); line-height: 1.5; }
+.option-prep { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
+.prep-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 50px; }
+.prep-time { background: rgba(33,158,188,.15); color: var(--sky); }
+.prep-tower { background: rgba(112,201,71,.15); color: var(--grass); }
+.prep-good { background: rgba(255,183,3,.15); color: var(--sun); }
+
+.meal-trigger-bar { background: rgba(255,183,3,.09); border: 1px solid rgba(255,183,3,.2); border-radius: 10px; padding: 10px 13px; margin-bottom: 14px; display: flex; gap: 10px; align-items: flex-start; }
+
+/* MEAL RATING */
+.rating-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.rating-label { font-size: 12px; color: var(--soft); }
+.star-btn { background: none; border: none; cursor: pointer; font-size: 20px; color: rgba(255,255,255,.2); transition: var(--tr); padding: 2px; }
+.star-btn.lit { color: var(--sun); }
+
+/* POTTY SECTION */
+.potty-btn-row { display: flex; gap: 8px; margin-bottom: 12px; }
+.potty-btn { flex: 1; padding: 14px 8px; border-radius: 12px; border: none; cursor: pointer; font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 700; transition: var(--tr); text-align: center; }
+.potty-btn-dry { background: rgba(112,201,71,.2); color: var(--grass); border: 1px solid rgba(112,201,71,.3); }
+.potty-btn-wet { background: rgba(33,158,188,.15); color: var(--sky); border: 1px solid rgba(33,158,188,.25); }
+.potty-btn-used { background: rgba(255,183,3,.15); color: var(--sun); border: 1px solid rgba(255,183,3,.25); }
+.potty-btn:active { transform: scale(.97); }
+
+/* STATUS */
+.sheets-status { font-size: 11px; color: var(--soft); text-align: center; padding: 8px; }
+.sheets-status.ok  { color: var(--grass); }
+.sheets-status.err { color: var(--danger); }
+
+/* INPUT */
+.input-field { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); border-radius: 9px; padding: 9px 12px; color: var(--text); font-family: 'Nunito', sans-serif; font-size: 13px; outline: none; width: 100%; margin-top: 7px; }
+.input-field:focus { border-color: var(--sky); }
+.save-btn { width: 100%; margin-top: 14px; padding: 13px; background: var(--sky); color: #fff; border: none; border-radius: 12px; font-family: 'Nunito', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; transition: var(--tr); }
+.save-btn:active { transform: scale(.98); }
+.setting-row { display: flex; align-items: center; justify-content: space-between; padding: 13px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
+.setting-label { font-size: 14px; color: var(--text); }
+.setting-sub { font-size: 11px; color: var(--soft); margin-top: 2px; }
+
+/* BOTTOM NAV */
+.bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: rgba(13,13,26,.95); backdrop-filter: blur(20px); border-top: 1px solid rgba(255,255,255,.06); display: flex; padding: 8px 10px 18px; z-index: 100; }
+.nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 4px; cursor: pointer; border: none; background: none; color: var(--soft); transition: var(--tr); font-family: 'Nunito', sans-serif; font-size: 9px; font-weight: 700; }
+.nav-item.active { color: var(--sun); }
+.nav-icon { font-size: 19px; }
+
+/* MISC */
+.badge { display: inline-block; padding: 3px 8px; border-radius: 50px; font-size: 10px; font-weight: 700; }
+.badge-green { background: rgba(112,201,71,.2); color: var(--grass); }
+.badge-blue  { background: rgba(33,158,188,.2); color: var(--sky); }
+.divider { height: 1px; background: rgba(255,255,255,.05); margin: 8px 0; }
+
+/* MEAL INLINE (in timeline) */
+.meal-inline-card { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); border-radius: 8px; padding: 6px 12px; margin: 4px 0 4px; cursor: pointer; display: inline-block; }
+.meal-inline-card:hover { background: rgba(255,255,255,.09); }
+.meal-inline-body { display: none; margin-top: 6px; padding: 8px; background: rgba(0,0,0,.2); border-radius: 10px; }
+.meal-inline-body.open { display: block; animation: fadeUp .3s ease; }
+.meal-inline-opt { font-size: 12px; color: var(--soft); padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.04); line-height: 1.5; }
+.meal-inline-opt:last-of-type { border-bottom: none; }
+.meal-inline-tip { font-size: 11px; color: var(--grass); margin-top: 6px; font-style: italic; }
+
+/* ── СОН ─────────────────────────────────────────── */
+.sleep-card { background: linear-gradient(135deg,rgba(100,80,160,.25),rgba(60,40,120,.15)); border:1px solid rgba(160,130,255,.25); border-radius:var(--radius); padding:18px; margin-bottom:14px; }
+.sleep-timer { font-family:'Unbounded',sans-serif; font-size:32px; font-weight:800; color:var(--purple); text-align:center; margin:12px 0; }
+.sleep-btn-row { display:flex; gap:8px; margin:10px 0; }
+.sleep-btn { flex:1; padding:13px; border-radius:12px; border:none; cursor:pointer; font-family:'Nunito',sans-serif; font-size:14px; font-weight:700; transition:var(--tr); }
+.sleep-btn-start  { background:var(--purple); color:#fff; }
+.sleep-btn-wake   { background:var(--sun); color:var(--deep); }
+.sleep-btn-cancel { background:rgba(255,255,255,.08); color:var(--soft); }
+.sleep-form { animation:fadeUp .3s ease; }
+.sleep-opts { display:flex; flex-wrap:wrap; gap:7px; margin:8px 0 12px; }
+.sleep-opt { padding:7px 13px; border-radius:50px; font-size:12px; font-weight:700; cursor:pointer; border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.05); color:var(--soft); transition:var(--tr); }
+.sleep-opt.sel { background:rgba(180,130,255,.2); border-color:var(--purple); color:var(--purple); }
+.sleep-stat-row { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+.sleep-stat { background:rgba(0,0,0,.2); border-radius:12px; padding:12px 8px; text-align:center; }
+.sleep-stat-val { font-family:'Unbounded',sans-serif; font-size:18px; font-weight:800; color:var(--purple); }
+.sleep-stat-lbl { font-size:10px; color:var(--soft); margin-top:3px; }
+
+/* ── ОЦІНКА РОЗВИТКУ ─────────────────────────────── */
+.assess-area { background:var(--card); border-radius:var(--radius); padding:18px; margin-bottom:14px; }
+.assess-q { margin-bottom:18px; }
+.assess-q-text { font-size:14px; color:var(--text); font-weight:700; margin-bottom:8px; line-height:1.5; }
+.assess-q-area { font-size:11px; color:var(--sun); margin-bottom:8px; text-transform:uppercase; letter-spacing:.5px; }
+.assess-answers { display:flex; flex-direction:column; gap:6px; }
+.assess-ans { padding:10px 13px; border-radius:10px; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.04); font-size:13px; color:var(--soft); cursor:pointer; transition:var(--tr); text-align:left; }
+.assess-ans.sel { background:rgba(33,158,188,.15); border-color:var(--sky); color:var(--text); }
+.assess-flag { font-size:11px; color:var(--danger); margin-top:4px; display:none; }
+.assess-flag.show { display:block; }
+.assess-note { width:100%; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); border-radius:9px; padding:9px 12px; color:var(--text); font-family:'Nunito',sans-serif; font-size:12px; resize:none; outline:none; margin-top:7px; min-height:50px; }
+.assess-note:focus { border-color:var(--sky); }
+.progress-bar-mini { height:6px; background:rgba(255,255,255,.08); border-radius:3px; margin:8px 0; overflow:hidden; }
+.progress-bar-mini-fill { height:100%; background:linear-gradient(90deg,var(--sky),var(--grass)); border-radius:3px; transition:width .4s; }
+
+
+/* ── TOAST / LOADER ──────────────────────────────── */
+#toast-container { position:fixed; bottom:96px; left:50%; transform:translateX(-50%); z-index:9999; display:flex; flex-direction:column; align-items:center; gap:8px; pointer-events:none; max-width:340px; width:90%; }
+.toast { background:rgba(22,33,62,.97); border:1px solid rgba(255,255,255,.1); border-radius:12px; padding:10px 16px; font-family:'Nunito',sans-serif; font-size:13px; font-weight:700; color:var(--text); display:flex; align-items:center; gap:10px; backdrop-filter:blur(12px); animation:toastIn .25s ease; pointer-events:none; max-width:100%; }
+.toast.ok   { border-color:rgba(112,201,71,.4); color:var(--grass); }
+.toast.err  { border-color:rgba(255,107,107,.4); color:var(--danger); }
+.toast.info { border-color:rgba(33,158,188,.4); color:var(--sky); }
+.toast-spinner { width:16px; height:16px; border:2px solid rgba(255,255,255,.2); border-top-color:var(--sky); border-radius:50%; animation:spin .7s linear infinite; flex-shrink:0; }
+@keyframes toastIn  { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+@keyframes toastOut { from{opacity:1;transform:translateY(0)} to{opacity:0;transform:translateY(8px)} }
+@keyframes spin { to{transform:rotate(360deg)} }
+
+
+/* ── РОЗПОРЯДОК ДНЯ (CHECKLIST) ──────────────────── */
+.flow-block { background:var(--card); border-radius:var(--radius); margin-bottom:12px; overflow:hidden; border:1px solid rgba(255,255,255,.05); }
+.flow-block-header { display:flex; align-items:center; gap:12px; padding:14px 16px; cursor:pointer; }
+.flow-block-icon { font-size:26px; flex-shrink:0; }
+.flow-block-info { flex:1; }
+.flow-block-name { font-family:'Unbounded',sans-serif; font-size:12px; font-weight:600; color:var(--text); }
+.flow-block-meta { font-size:11px; color:var(--soft); margin-top:2px; }
+.flow-block-check { width:28px; height:28px; border-radius:8px; border:2px solid var(--soft); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:14px; transition:var(--tr); cursor:pointer; }
+.flow-block-check.done { background:var(--success); border-color:var(--success); color:#fff; }
+.flow-block-check.partial { background:rgba(255,183,3,.3); border-color:var(--sun); }
+.flow-block-body { display:none; padding:0 16px 16px; border-top:1px solid rgba(255,255,255,.05); }
+.flow-block-body.open { display:block; animation:fadeUp .3s ease; }
+
+/* Чекліст всередині блоку */
+.checklist { margin-bottom:12px; }
+.check-item { display:flex; align-items:flex-start; gap:10px; padding:8px 0; border-bottom:1px solid rgba(255,255,255,.04); }
+.check-item:last-child { border-bottom:none; }
+.check-box { width:22px; height:22px; border-radius:6px; border:2px solid rgba(255,255,255,.2); flex-shrink:0; margin-top:1px; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:12px; transition:var(--tr); background:none; }
+.check-box.done { background:var(--success); border-color:var(--success); color:#fff; }
+.check-label { flex:1; font-size:13px; color:var(--soft); line-height:1.4; }
+.check-label.done { color:rgba(255,255,255,.3); text-decoration:line-through; }
+
+/* Ігри — мультивибір плитками */
+.games-grid { display:flex; flex-wrap:wrap; gap:7px; margin:10px 0; }
+.game-chip { padding:7px 12px; border-radius:50px; font-size:12px; font-weight:700; cursor:pointer; border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.05); color:var(--soft); transition:var(--tr); display:flex; align-items:center; gap:5px; }
+.game-chip.sel { background:rgba(33,158,188,.2); border-color:var(--sky); color:var(--sky); }
+.game-chip.fav { background:rgba(255,183,3,.15); border-color:var(--sun); color:var(--sun); }
+
+/* Таймер всередині блоку */
+.block-timer { display:flex; align-items:center; gap:8px; margin:10px 0; background:rgba(0,0,0,.2); border-radius:10px; padding:10px 12px; }
+.block-timer-display { font-family:'Unbounded',sans-serif; font-size:20px; font-weight:800; color:var(--sun); min-width:65px; }
+.block-timer-bar-wrap { flex:1; height:5px; background:rgba(255,255,255,.08); border-radius:3px; overflow:hidden; }
+.block-timer-bar { height:100%; background:linear-gradient(90deg,var(--sky),var(--sun)); border-radius:3px; transition:width 1s linear; }
+.block-timer-btn { padding:7px 13px; border-radius:9px; border:none; cursor:pointer; font-family:'Nunito',sans-serif; font-size:12px; font-weight:700; transition:var(--tr); }
+
+/* Пошук рецептів inline */
+.meal-selected-card {
+  background:rgba(33,158,188,.08);
+  border:1px solid rgba(33,158,188,.2);
+  border-radius:10px;
+  padding:10px 12px;
+  margin-bottom:8px;
+  animation:fadeUp .25s ease;
+}
+.recipe-search-box { background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.09); border-radius:10px; padding:10px 12px; margin:10px 0; }
+.recipe-search-input { width:100%; background:none; border:none; outline:none; color:var(--text); font-family:'Nunito',sans-serif; font-size:13px; }
+.recipe-search-results { margin-top:8px; }
+.recipe-result-item { padding:8px 10px; border-radius:8px; font-size:13px; color:var(--soft); cursor:pointer; transition:var(--tr); border:1px solid transparent; }
+.recipe-result-item:hover, .recipe-result-item.selected { background:rgba(33,158,188,.12); border-color:rgba(33,158,188,.25); color:var(--text); }
+.meal-log-confirm { background:rgba(112,201,71,.1); border:1px solid rgba(112,201,71,.25); border-radius:10px; padding:10px 12px; margin-top:8px; font-size:13px; color:var(--grass); display:none; }
+
+/* Зірки рейтинг */
+.stars-row { display:flex; gap:6px; margin:6px 0; }
+.star-tap { font-size:22px; cursor:pointer; color:rgba(255,255,255,.15); transition:var(--tr); }
+.star-tap.lit { color:var(--sun); }
+
+
+/* ── АПТЕЧКА ─────────────────────────────────── */
+.med-card { background:var(--card2); border-radius:14px; padding:14px 16px; margin-bottom:10px; border:1px solid rgba(255,255,255,.06); display:flex; align-items:flex-start; gap:12px; }
+.med-card.low { border-color:rgba(255,107,107,.35); background:rgba(255,107,107,.06); }
+.med-card.ok  { border-color:rgba(112,201,71,.25); }
+.med-icon { font-size:28px; flex-shrink:0; }
+.med-info { flex:1; }
+.med-name { font-family:"Unbounded",sans-serif; font-size:12px; font-weight:600; color:var(--text); margin-bottom:3px; }
+.med-meta { font-size:11px; color:var(--soft); line-height:1.5; }
+.med-qty  { font-family:"Unbounded",sans-serif; font-size:18px; font-weight:800; }
+.med-qty.low  { color:var(--danger); }
+.med-qty.ok   { color:var(--grass); }
+.med-qty.warn { color:var(--sun); }
+.med-actions  { display:flex; flex-direction:column; gap:6px; flex-shrink:0; }
+.med-use-btn  { padding:6px 12px; border-radius:8px; border:none; cursor:pointer; font-family:"Nunito",sans-serif; font-size:12px; font-weight:700; background:rgba(33,158,188,.2); color:var(--sky); transition:var(--tr); }
+.med-use-btn:active { transform:scale(.97); }
+
+/* ── DRAG AND DROP ───────────────────────────── */
+.flow-block.dragging    { opacity:.4; transform:scale(.98); }
+.flow-block.drag-over   { border-color:var(--sky)!important; background:rgba(33,158,188,.08)!important; }
+.drag-handle { 
+  cursor:grab; padding:6px 10px 6px 6px; 
+  color:rgba(255,255,255,.3); font-size:18px; 
+  flex-shrink:0; user-select:none; 
+  letter-spacing:-2px; line-height:1;
+  transition:color .2s;
+}
+.drag-handle:hover  { color:rgba(255,255,255,.6); }
+.drag-handle:active { cursor:grabbing; color:var(--sky); }
+
+</style>
+</head>
+<body>
+
+<div class="sky-bg" id="skyBg"></div>
+<div id="toast-container"></div>
+
+<div id="app">
+  <!-- HEADER -->
+  <div class="header">
+    <div>
+      <div class="header-title">Маленький Герой</div>
+    </div>
+    <div style="text-align:right">
+      <div class="clock" id="clock">--:--</div>
+      <div class="date-str" id="dateStr">Дніпро</div>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <div class="hero" id="heroCard">
+    <div class="hero-emoji" id="heroEmoji">🦁</div>
+    <div class="hero-name" id="heroName">Маленький Герой</div>
+    <div class="hero-sub" id="heroSub">завантаження...</div>
+    <div class="hero-age" id="heroAge">...</div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active"  onclick="showSection('today')">📅 Сьогодні</button>
+    <button class="tab"         onclick="showSection('food')">🍽️ Їжа</button>
+    <button class="tab"         onclick="showSection('sleep')">🌙 Сон</button>
+    <button class="tab"         onclick="showSection('assess')">📋 Оцінка</button>
+    <button class="tab"         onclick="showSection('pharmacy')">💊 Аптечка</button>
+    <button class="tab"         onclick="showSection('plan')">🗓 План</button>
+    <button class="tab"         onclick="showSection('scripts')">💬 Скрипти</button>
+    <button class="tab"         onclick="showSection('progress')">📊 Прогрес</button>
+    <button class="tab"         onclick="showSection('settings')">⚙️ Налаш</button>
+  </div>
+
+  <!-- ══════════════════ TODAY ══════════════════ -->
+  <div class="section active" id="sec-today">
+
+    <!-- Прогрес дня -->
+    <div class="day-progress">
+      <div class="prog-text">
+        <div class="prog-label">Виконано сьогодні</div>
+        <div class="prog-val" id="todayProgress">0 / 0</div>
+        <div style="font-size:11px;color:var(--soft);margin-top:3px" id="todayDate">—</div>
+      </div>
+      <svg class="progress-ring" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="6"/>
+        <circle id="progCircle" cx="32" cy="32" r="26" fill="none" stroke="#FFB703" stroke-width="6"
+          stroke-dasharray="163.4" stroke-dashoffset="163.4" stroke-linecap="round"
+          transform="rotate(-90 32 32)" style="transition:stroke-dashoffset .6s ease"/>
+      </svg>
+    </div>
+
+    <!-- Перемикач день/тиждень -->
+    <div style="display:flex;gap:7px;padding:0 0 14px">
+      <button class="tab active" id="tabDayFlow" onclick="switchDayView('flow')" style="flex:1">📋 Розпорядок</button>
+      <button class="tab" id="tabDayEx" onclick="switchDayView('exercises')" style="flex:1">🎯 Вправи</button>
+      <button class="tab" id="tabDaySel" onclick="switchDayView('selector')" style="flex:1">📅 День</button>
+    </div>
+
+    <!-- ── ВИД: РОЗПОРЯДОК (головний) ── -->
+    <div id="view-flow">
+      <!-- Кнопка додати активність -->
+      <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center">
+        <button class="btn btn-sky" style="flex:0;padding:9px 16px;font-size:12px" onclick="toggleAddActivity()">
+          ➕ Додати активність
+        </button>
+        <div style="font-size:11px;color:var(--soft)">
+          Утримай і потягни ≡ щоб змінити порядок
+        </div>
+      </div>
+
+      <!-- Форма додавання активності -->
+      <div id="addActivityForm" style="display:none;background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:12px;border:1px solid rgba(33,158,188,.25)">
+        <div class="card-title">➕ Нова активність</div>
+        <div style="display:grid;grid-template-columns:60px 1fr;gap:8px;margin-bottom:8px">
+          <div>
+            <div style="font-size:11px;color:var(--soft);margin-bottom:4px">Емодзі</div>
+            <input class="input-field" id="newBlockEmoji" placeholder="🎯" maxlength="4" style="margin-top:0;text-align:center;font-size:20px">
+          </div>
+          <div>
+            <div style="font-size:11px;color:var(--soft);margin-bottom:4px">Назва</div>
+            <input class="input-field" id="newBlockName" placeholder="Напр. Арт-терапія" style="margin-top:0">
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+          <div>
+            <div style="font-size:11px;color:var(--soft);margin-bottom:4px">Час (напр. 10:00–10:30)</div>
+            <input class="input-field" id="newBlockTime" placeholder="10:00–10:30" style="margin-top:0">
+          </div>
+          <div>
+            <div style="font-size:11px;color:var(--soft);margin-bottom:4px">Таймер (хв, 0=без)</div>
+            <input class="input-field" id="newBlockTimer" type="number" placeholder="0" min="0" style="margin-top:0">
+          </div>
+        </div>
+        <!-- Повторення -->
+        <div style="font-size:11px;color:var(--soft);margin-bottom:6px">Повторення</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px" id="repeatTypeRow">
+          <button class="game-chip sel" id="rt_once"    onclick="setRepeatType('once')">Одноразово</button>
+          <button class="game-chip"     id="rt_daily"   onclick="setRepeatType('daily')">Щодня</button>
+          <button class="game-chip"     id="rt_interval" onclick="setRepeatType('interval')">Через N днів</button>
+          <button class="game-chip"     id="rt_days"    onclick="setRepeatType('days')">По днях тижня</button>
+        </div>
+        <div id="repeatOptions" style="margin-bottom:10px;display:none">
+          <div id="repeatInterval" style="display:none">
+            <div style="font-size:11px;color:var(--soft);margin-bottom:4px">Кожні N днів</div>
+            <input class="input-field" id="newBlockInterval" type="number" placeholder="2" min="1" max="30" style="width:80px;margin-top:0">
+          </div>
+          <div id="repeatDays" style="display:none">
+            <div style="font-size:11px;color:var(--soft);margin-bottom:6px">Дні тижня</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="game-chip" id="rday_0" onclick="toggleRepeatDay(0)">Нд</button>
+              <button class="game-chip" id="rday_1" onclick="toggleRepeatDay(1)">Пн</button>
+              <button class="game-chip" id="rday_2" onclick="toggleRepeatDay(2)">Вт</button>
+              <button class="game-chip" id="rday_3" onclick="toggleRepeatDay(3)">Ср</button>
+              <button class="game-chip" id="rday_4" onclick="toggleRepeatDay(4)">Чт</button>
+              <button class="game-chip" id="rday_5" onclick="toggleRepeatDay(5)">Пт</button>
+              <button class="game-chip" id="rday_6" onclick="toggleRepeatDay(6)">Сб</button>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-sky" onclick="submitAddActivity()">✓ Додати</button>
+          <button class="btn" style="background:var(--card2);color:var(--soft)" onclick="toggleAddActivity()">Скасувати</button>
+        </div>
+        <div class="sheets-status" id="addActivityStatus"></div>
+      </div>
+
+      <div id="dayFlowList"></div>
+    </div>
+
+    <!-- ── ВИД: ВПРАВИ ── -->
+    <div id="view-exercises" style="display:none">
+      <div class="section-title" id="dayTitle">Вправи дня</div>
+      <div id="exerciseList"></div>
+    </div>
+
+    <!-- ── ВИД: ВИБІР ДНЯ ── -->
+    <div id="view-selector" style="display:none">
+      <div class="card">
+        <div class="card-title">📅 Обрати день тижня</div>
+        <div class="day-grid" id="dayGrid"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">📅 Тиждень</div>
+        <div class="week-grid" id="weekGridSmall"></div>
+      </div>
+    </div>
+
+    <!-- Горщик швидкий -->
+    <div class="card" style="margin-top:14px">
+      <div class="card-title">🚽 Горщик — швидкий запис</div>
+      <div class="potty-btn-row">
+        <button class="potty-btn potty-btn-dry"  onclick="logPotty('dry')">🌟 Суха ніч</button>
+        <button class="potty-btn potty-btn-used" onclick="logPotty('success')">✅ Горщик</button>
+        <button class="potty-btn potty-btn-wet"  onclick="logPotty('wet')">💧 Мокрий</button>
+      </div>
+      <div class="sheets-status" id="pottyStatus"></div>
+    </div>
+
+    <!-- Сон quick -->
+    <div class="sleep-card">
+      <div class="card-title" style="color:var(--purple)">🌙 Сон — швидкий запис</div>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <button class="sleep-btn sleep-btn-start" style="flex:1" onclick="startSleep('Нічний')">🌙 Нічний</button>
+        <button class="sleep-btn sleep-btn-start" style="flex:1;background:rgba(180,130,255,.4)" onclick="startSleep('Денний')">😴 Денний</button>
+      </div>
+      <div id="sleepActiveBlock" style="display:none">
+        <div style="font-size:12px;color:var(--soft);text-align:center;margin-bottom:4px" id="sleepTypeLabel">Сон</div>
+        <div class="sleep-timer" id="sleepTimerDisplay">0:00</div>
+        <div class="sleep-btn-row">
+          <button class="sleep-btn sleep-btn-wake" onclick="endSleep()">☀️ Прокинувся</button>
+          <button class="sleep-btn sleep-btn-cancel" onclick="cancelSleep()">✕</button>
+        </div>
+      </div>
+      <div id="sleepFormBlock" style="display:none" class="sleep-form">
+        <div style="font-size:13px;font-weight:700;color:var(--purple);margin-bottom:12px">Як пройшов сон?</div>
+        <div id="dryNightRow">
+          <div style="font-size:12px;color:var(--soft);margin-bottom:6px">🌡️ Яка ніч?</div>
+          <div class="sleep-opts">
+            <span class="sleep-opt" onclick="selSleep('dryNight',this,'💧 Мокра')">💧 Мокра</span>
+            <span class="sleep-opt" onclick="selSleep('dryNight',this,'🌓 Частково')">🌓 Частково</span>
+            <span class="sleep-opt" onclick="selSleep('dryNight',this,'✨ Суха')">✨ Суха</span>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--soft);margin-bottom:6px">😴 Як засинав?</div>
+        <div class="sleep-opts">
+          <span class="sleep-opt" onclick="selSleep('fallAsleep',this,'😭 Важко')">😭 Важко</span>
+          <span class="sleep-opt" onclick="selSleep('fallAsleep',this,'😤 З протестом')">😤 Протест</span>
+          <span class="sleep-opt" onclick="selSleep('fallAsleep',this,'😐 Нормально')">😐 Норм</span>
+          <span class="sleep-opt" onclick="selSleep('fallAsleep',this,'😴 Швидко')">😴 Швидко</span>
+        </div>
+        <div style="font-size:12px;color:var(--soft);margin-bottom:6px">😊 Настрій після?</div>
+        <div class="sleep-opts">
+          <span class="sleep-opt" onclick="selSleep('moodAfter',this,'😭 Сльози')">😭</span>
+          <span class="sleep-opt" onclick="selSleep('moodAfter',this,'😕 Примхував')">😕</span>
+          <span class="sleep-opt" onclick="selSleep('moodAfter',this,'😐 Спокійно')">😐</span>
+          <span class="sleep-opt" onclick="selSleep('moodAfter',this,'😊 Весело')">😊</span>
+          <span class="sleep-opt" onclick="selSleep('moodAfter',this,'🤩 Чудово!')">🤩</span>
+        </div>
+        <div style="font-size:12px;color:var(--soft);margin-bottom:6px">⭐ Якість</div>
+        <div class="sleep-opts">
+          <span class="sleep-opt" onclick="selSleep('quality',this,1)">⭐1</span>
+          <span class="sleep-opt" onclick="selSleep('quality',this,2)">⭐2</span>
+          <span class="sleep-opt" onclick="selSleep('quality',this,3)">⭐3</span>
+          <span class="sleep-opt" onclick="selSleep('quality',this,4)">⭐4</span>
+          <span class="sleep-opt" onclick="selSleep('quality',this,5)">⭐5</span>
+        </div>
+        <textarea class="assess-note" id="sleepFormNote" placeholder="Нотатка..." rows="2"></textarea>
+        <button class="save-btn" style="background:var(--purple)" onclick="saveSleepForm()">💾 Зберегти сон</button>
+        <div class="sheets-status" id="sleepFormStatus"></div>
+      </div>
+      <div class="sheets-status" id="sleepStatus"></div>
+    </div>
+
+    <div class="sheets-status" id="sheetsStatus">Завантаження...</div>
+  </div>
+
+  <!-- ══════════════════ FOOD ══════════════════ -->
+  <div class="section" id="sec-food">
+    <div class="section-title">🍽️ Харчування</div>
+
+    <div class="card">
+      <div class="card-title">📌 Про раціон</div>
+      <div class="card-text">
+        1 р. 7 міс. — активна фаза «перебірливості». Це норма, не примха. Головне правило:
+        <strong style="color:var(--sun)">ти пропонуєш — він вирішує скільки їсти</strong>.
+        4–5 прийомів на день, без солі та цукру, мінімальна обробка.
+      </div>
+      <div class="tip-box">✅ <strong>Добре їсть:</strong> овочі, фрукти, м'ясо, ряжанка/йогурт, несолодке.<br>
+        🔄 <strong>Перебирає зараз:</strong> нормально для цього віку — пропонуй малі порції нових страв поруч з улюбленими.</div>
+      <div class="warn-box">❌ <strong>Уникати:</strong> сіль, цукор, мед (до 2 р.), цільне коров'яче молоко як напій, цілі горіхи, ковбаси, фастфуд.</div>
+    </div>
+
+    <!-- MONTESSORI NOTE -->
+    <div class="card" style="border-color:rgba(112,201,71,.2);">
+      <div class="card-title">🏗️ Вежа Монтессорі + кухня</div>
+      <div class="card-text">Підносьте вежу до столу/раковини під час приготування. Дитина залучена, ви готуєте — двоє зайняті одночасно.</div>
+      <div class="tip-box">🥕 <strong>Мити овочі</strong> — найкраще заняття на вежі. Зрозуміло, безпечно, корисно для тактильного розвитку.<br>
+        🥚 <strong>Стукати яйце, заважати кашу, класти шматки фруктів</strong> — 5–10 хв залученості поки ви готуєте.</div>
+    </div>
+
+    <!-- PLATE RULE -->
+    <div class="card" style="border-color:rgba(255,183,3,.2);">
+      <div class="card-title">🍽️ Правило тарілки 1–2 роки</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+        <div style="background:rgba(112,201,71,.1);border:1px solid rgba(112,201,71,.2);border-radius:10px;padding:10px;text-align:center">
+          <div style="font-size:22px">🥦</div>
+          <div style="font-size:11px;font-weight:700;color:var(--grass);margin-top:4px">½ тарілки</div>
+          <div style="font-size:11px;color:var(--soft)">Овочі + фрукти</div>
+        </div>
+        <div style="background:rgba(255,183,3,.1);border:1px solid rgba(255,183,3,.2);border-radius:10px;padding:10px;text-align:center">
+          <div style="font-size:22px">🍗</div>
+          <div style="font-size:11px;font-weight:700;color:var(--sun);margin-top:4px">¼ тарілки</div>
+          <div style="font-size:11px;color:var(--soft)">Білок (м'ясо, яйце)</div>
+        </div>
+        <div style="background:rgba(33,158,188,.1);border:1px solid rgba(33,158,188,.2);border-radius:10px;padding:10px;text-align:center">
+          <div style="font-size:22px">🌾</div>
+          <div style="font-size:11px;font-weight:700;color:var(--sky);margin-top:4px">¼ тарілки</div>
+          <div style="font-size:11px;color:var(--soft)">Крупи / картопля</div>
+        </div>
+        <div style="background:rgba(180,130,255,.1);border:1px solid rgba(180,130,255,.2);border-radius:10px;padding:10px;text-align:center">
+          <div style="font-size:22px">🥛</div>
+          <div style="font-size:11px;font-weight:700;color:var(--purple);margin-top:4px">400–500 мл/день</div>
+          <div style="font-size:11px;color:var(--soft)">Молочне (ряжанка, йогурт)</div>
+        </div>
+      </div>
+      <div class="tip-box">💧 <strong>Вода між прийомами</strong> — основний напій. Компоти без цукру — окей. Соки — мінімально і тільки свіжі розбавлені 1:1.</div>
+    </div>
+
+    <!-- SEASONAL -->
+    <div class="card" style="border-color:rgba(112,201,71,.25);">
+      <div class="card-title">🌸 Сезонні продукти — Квітень</div>
+      <div class="card-text" style="margin-bottom:12px">Сезонні продукти смачніші, дешевші та корисніші — менше хімії, більше вітамінів.</div>
+      <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px">
+        <span style="background:rgba(112,201,71,.15);color:var(--grass);padding:5px 11px;border-radius:50px;font-size:12px;font-weight:700">🥕 Морква</span>
+        <span style="background:rgba(112,201,71,.15);color:var(--grass);padding:5px 11px;border-radius:50px;font-size:12px;font-weight:700">🥦 Броколі (заморожена ✓)</span>
+        <span style="background:rgba(112,201,71,.15);color:var(--grass);padding:5px 11px;border-radius:50px;font-size:12px;font-weight:700">🥒 Огірок (теплиця)</span>
+        <span style="background:rgba(112,201,71,.15);color:var(--grass);padding:5px 11px;border-radius:50px;font-size:12px;font-weight:700">🌿 Зелень (цибуля, петрушка)</span>
+        <span style="background:rgba(255,183,3,.15);color:var(--sun);padding:5px 11px;border-radius:50px;font-size:12px;font-weight:700">🍌 Банан</span>
+        <span style="background:rgba(255,183,3,.15);color:var(--sun);padding:5px 11px;border-radius:50px;font-size:12px;font-weight:700">🍐 Груша</span>
+        <span style="background:rgba(255,183,3,.15);color:var(--sun);padding:5px 11px;border-radius:50px;font-size:12px;font-weight:700">🍎 Яблуко</span>
+        <span style="background:rgba(255,107,107,.15);color:var(--danger);padding:5px 11px;border-radius:50px;font-size:12px;font-weight:700">🍓 Полуниця (кінець квітня!)</span>
+      </div>
+      <div class="warn-box">⏳ <strong>Не сезон зараз:</strong> помідори (червень+), болгарський перець (липень+), кабачок (червень+), персик/абрикос (липень+). Можна брати заморожені без добавок.</div>
+    </div>
+
+    <!-- COMBOS -->
+    <div class="card">
+      <div class="card-title">🔀 Вдалі комбінації для вашого малюка</div>
+      <div class="card-text" style="margin-bottom:12px">Підібрані з урахуванням що він вже їсть охоче.</div>
+      <div style="margin-bottom:10px">
+        <div style="font-size:12px;font-weight:700;color:var(--sun);margin-bottom:6px">🌅 Сніданки</div>
+        <div class="option-card" style="margin-bottom:8px">
+          <div class="option-name">Вівсянка з грушею та корицею</div>
+          <div class="option-ing">Пластівці (дрібні) + вода або молоко + груша тушкована + щіпка кориці</div>
+          <div class="option-prep"><span class="prep-badge prep-time">⏱ 7 хв</span><span class="prep-badge prep-good">✓ Їсть охоче</span></div>
+        </div>
+        <div class="option-card" style="margin-bottom:8px">
+          <div class="option-name">Сирники запечені (без цукру)</div>
+          <div class="option-ing">Сир кисломолочний 200г + 1 яйце + 2 ст.л. борошна + банан (замість цукру), 180° 20 хв</div>
+          <div class="option-prep"><span class="prep-badge prep-time">⏱ 25 хв</span><span class="prep-badge prep-tower">🏗️ заважає тісто</span><span class="prep-badge prep-good">✓ Робити ввечері</span></div>
+        </div>
+        <div class="option-card">
+          <div class="option-name">Яйце пашот + хліб + огірок</div>
+          <div class="option-ing">Яйце у воді без оцту + цільнозерновий хліб + огірок скибочками</div>
+          <div class="option-prep"><span class="prep-badge prep-time">⏱ 8 хв</span><span class="prep-badge prep-good">✓ Білок + клітковина</span></div>
+        </div>
+      </div>
+      <div style="margin-bottom:10px">
+        <div style="font-size:12px;font-weight:700;color:var(--sky);margin-bottom:6px">☀️ Обіди</div>
+        <div class="option-card" style="margin-bottom:8px">
+          <div class="option-name">Курячі кульки + броколі на пару</div>
+          <div class="option-ing">Фарш курки + морква тертa + яйце → кульки + броколі заморожена на пару 15 хв</div>
+          <div class="option-prep"><span class="prep-badge prep-time">⏱ 25 хв</span><span class="prep-badge prep-tower">🏗️ ліпить кульки</span><span class="prep-badge prep-good">✓ М'ясо + овочі</span></div>
+        </div>
+        <div class="option-card" style="margin-bottom:8px">
+          <div class="option-name">Риба запечена + картопля</div>
+          <div class="option-ing">Хек або тріска (без кісток!) + картопля пюре + морквяний салат тертий</div>
+          <div class="option-prep"><span class="prep-badge prep-time">⏱ 30 хв</span><span class="prep-badge prep-good">✓ Омега-3 2× на тиж.</span></div>
+        </div>
+        <div class="option-card">
+          <div class="option-name">Індичка тушкована з морквою</div>
+          <div class="option-ing">Філе індички + морква + цибуля (витягти після!) + вода, тушкувати 25 хв</div>
+          <div class="option-prep"><span class="prep-badge prep-time">⏱ 30 хв</span><span class="prep-badge prep-tower">🏗️ миє морквину</span><span class="prep-badge prep-good">✓ М'яке, смачне</span></div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:700;color:var(--grass);margin-bottom:6px">🍎 Полуденки та швидкі комбо</div>
+        <div class="option-card" style="margin-bottom:8px">
+          <div class="option-name">Ряжанка + тертe яблуко + кориця</div>
+          <div class="option-ing">Ряжанка + яблуко натерте + щіпка кориці — змішати</div>
+          <div class="option-prep"><span class="prep-badge prep-time">⏱ 3 хв</span><span class="prep-badge prep-good">✓ Любить ряжанку</span></div>
+        </div>
+        <div class="option-card">
+          <div class="option-name">Банановий смузі з кефіром</div>
+          <div class="option-ing">Банан + кефір 100мл + за бажанням полуниця (кінець квітня)</div>
+          <div class="option-prep"><span class="prep-badge prep-time">⏱ 3 хв</span><span class="prep-badge prep-tower">🏗️ кидає шматки</span><span class="prep-badge prep-good">✓ Сам п'є</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RECIPES SHEET -->
+    <div class="card" style="border-color:rgba(33,158,188,.25);">
+      <div class="card-title">📖 Книга рецептів (Google Таблиця)</div>
+      <div class="card-text" style="margin-bottom:12px">
+        Зберігайте рецепти в окремому аркуші таблиці — з колонками: назва, інгредієнти, час, порції, примітки.
+      </div>
+      <div style="background:rgba(33,158,188,.08);border:1px solid rgba(33,158,188,.2);border-radius:10px;padding:12px;margin-bottom:12px;font-size:12px;color:var(--soft);line-height:1.8">
+        <strong style="color:var(--sky)">Колонки аркушу "Рецепти":</strong><br>
+        A: Назва страви<br>
+        B: Категорія (Сніданок/Обід/Полуденок/Вечеря)<br>
+        C: Інгредієнти (через кому, з грамовкою)<br>
+        D: Час готування (хв)<br>
+        E: Порцій<br>
+        F: Кроки приготування<br>
+        G: Вежа Монтессорі (що робить дитина)<br>
+        H: Примітки (сезон, алергени, оцінка дитини)
+      </div>
+      <div id="recipeList" style="margin-bottom:12px"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <button class="btn btn-sky" style="flex:0;padding:9px 16px;font-size:12px" onclick="loadRecipes()">🔄 Локальні</button>
+        <button class="btn" style="flex:0;padding:9px 16px;font-size:12px;background:var(--grass);color:#fff" onclick="syncFromHub()">🌐 Синхронізувати з базою</button>
+        <button class="btn btn-start" style="flex:0;padding:9px 16px;font-size:12px" onclick="showAddRecipe()">➕ Додати</button>
+      </div>
+      <div class="sheets-status" id="syncStatus"></div>
+      <div id="addRecipeForm" style="display:none;margin-top:14px">
+        <input class="input-field" id="rName"  placeholder="Назва страви" style="margin-bottom:8px">
+        <select class="input-field" id="rCat"  style="margin-bottom:8px">
+          <option>Сніданок</option><option>Обід</option><option>Полуденок</option><option>Вечеря</option>
+        </select>
+        <input class="input-field" id="rIng"   placeholder="Інгредієнти (напр. Курка 150г, морква 1шт)" style="margin-bottom:8px">
+        <input class="input-field" id="rTime"  placeholder="Час готування (хв)" type="number" style="margin-bottom:8px">
+        <input class="input-field" id="rPortions" placeholder="Порцій" type="number" value="2" style="margin-bottom:8px">
+        <textarea class="notes-area" id="rSteps" placeholder="Кроки приготування..." rows="3" style="margin-bottom:8px"></textarea>
+        <input class="input-field" id="rTower" placeholder="Що робить дитина на вежі (необов'язково)" style="margin-bottom:8px">
+        <input class="input-field" id="rAllergens" placeholder="Алергени (молоко, яйця, глютен...)" style="margin-bottom:8px">
+        <input class="input-field" id="rNotes" placeholder="Примітки (сезон, оцінка...)" style="margin-bottom:8px">
+        <button class="save-btn" onclick="saveRecipe()">💾 Зберегти рецепт</button>
+        <div class="sheets-status" id="recipeStatus"></div>
+      </div>
+    </div>
+
+    <!-- SKIN / HYGIENE -->
+    <div class="card" style="border-color:rgba(180,130,255,.2);">
+      <div class="card-title">🧼 Гігієна — жорстка вода / дерматит</div>
+      <div class="card-text">
+        Купання <strong style="color:var(--purple)">2–3 рази на тиждень</strong> при жорсткій воді — це правильно, не лінощі.
+      </div>
+      <div class="info-box">
+        🛁 <strong>Дні купання:</strong> тепла вода, господарське мило (правильний вибір — без SLS, без запаху), після — зволожувальний крем/емолент одразу поки шкіра ще волога.<br><br>
+        🌊 <strong>Між купаннями:</strong> вологе обтирання — теплий рушник або серветка без спирту. Руки, обличчя, паховi складки — щодня.<br><br>
+        💡 <strong>Рекомендація:</strong> фільтр-глечик або фільтр на кран — значно зменшує жорсткість та знижує прояви дерматиту.
+      </div>
+    </div>
+
+    <!-- MEAL CARDS -->
+    <div id="mealCards"></div>
+
+    <!-- MEAL LOG -->
+    <div class="card">
+      <div class="card-title">📝 Записати прийом їжі</div>
+      <div style="margin-bottom:10px">
+        <div style="font-size:12px;color:var(--soft);margin-bottom:8px">Прийом їжі</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap" id="mealTypeRow">
+          <button class="btn btn-sky" style="flex:0;padding:7px 14px;font-size:12px" onclick="selectMealType(this,'Сніданок')">🌅 Сніданок</button>
+          <button class="btn" style="flex:0;padding:7px 14px;font-size:12px;background:var(--card2)" onclick="selectMealType(this,'Обід')">☀️ Обід</button>
+          <button class="btn" style="flex:0;padding:7px 14px;font-size:12px;background:var(--card2)" onclick="selectMealType(this,'Полуденок')">🍎 Полуденок</button>
+          <button class="btn" style="flex:0;padding:7px 14px;font-size:12px;background:var(--card2)" onclick="selectMealType(this,'Вечеря')">🌙 Вечеря</button>
+        </div>
+      </div>
+      <input class="input-field" id="mealDish" placeholder="Страва (напр. Вівсянка з бананом)">
+      <div style="margin-top:10px">
+        <div style="font-size:12px;color:var(--soft);margin-bottom:6px">Скільки з'їв</div>
+        <div class="rating-row">
+          <span id="star1" class="star-btn" onclick="setRating(1)">★</span>
+          <span id="star2" class="star-btn" onclick="setRating(2)">★</span>
+          <span id="star3" class="star-btn" onclick="setRating(3)">★</span>
+          <span id="star4" class="star-btn" onclick="setRating(4)">★</span>
+          <span id="star5" class="star-btn" onclick="setRating(5)">★</span>
+          <span class="rating-label" id="ratingLabel">не вибрано</span>
+        </div>
+      </div>
+      <textarea class="notes-area" id="mealNote" placeholder="Нотатка (відмовився, з'їв сам, нова страва...)" style="margin-top:10px"></textarea>
+      <button class="save-btn" onclick="saveMealEntry()">💾 Записати в таблицю</button>
+      <div class="sheets-status" id="mealStatus"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ PHARMACY ══════════════════ -->
+  <div class="section" id="sec-pharmacy">
+    <div class="section-title">💊 Аптечка</div>
+
+    <div class="card" style="border-color:rgba(255,107,107,.25)">
+      <div class="card-title">➕ Додати ліки</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <div>
+          <div style="font-size:11px;color:var(--soft);margin-bottom:4px">Назва</div>
+          <input class="input-field" id="medName" placeholder="Напр. Нурофен" style="margin-top:0">
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--soft);margin-bottom:4px">Форма</div>
+          <select class="input-field" id="medForm" style="margin-top:0">
+            <option>Сироп</option><option>Таблетки</option><option>Краплі</option>
+            <option>Мазь</option><option>Свічки</option><option>Порошок</option><option>Інше</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px">
+        <div>
+          <div style="font-size:11px;color:var(--soft);margin-bottom:4px">К-сть доз/мл</div>
+          <input class="input-field" id="medQty" type="number" placeholder="50" min="0" step="0.5" style="margin-top:0">
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--soft);margin-bottom:4px">Доза за раз</div>
+          <input class="input-field" id="medDose" placeholder="5 мл" style="margin-top:0">
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--soft);margin-bottom:4px">Термін до</div>
+          <input class="input-field" id="medExpiry" type="date" style="margin-top:0">
+        </div>
+      </div>
+      <input class="input-field" id="medNote" placeholder="Нотатка: показання, призначив лікар..." style="margin-bottom:8px">
+      <button class="save-btn" style="background:var(--danger)" onclick="addMedicine()">💊 Додати в аптечку</button>
+      <div class="sheets-status" id="medAddStatus"></div>
+    </div>
+
+    <!-- Список ліків -->
+    <div class="section-title">Наявні ліки</div>
+    <div id="pharmacyList">
+      <div class="card"><div class="card-text" style="text-align:center">⏳ Завантаження...</div></div>
+    </div>
+
+    <!-- Запис від лікаря -->
+    <div class="card" style="border-color:rgba(33,158,188,.25);margin-top:6px">
+      <div class="card-title">🩺 Швидкий запис від лікаря</div>
+      <div class="card-text" style="margin-bottom:10px">На прийомі — записуй швидко, потім уточниш.</div>
+      <textarea class="notes-area" id="doctorPrescription" placeholder="Напр: Нурофен сироп 5мл кожні 6год при температурі вище 38. Аугментин 4мл 2р/день 7 днів..." rows="4"></textarea>
+      <button class="save-btn" style="background:var(--sky)" onclick="saveDoctorNote()">💾 Зберегти призначення</button>
+      <div class="sheets-status" id="doctorNoteStatus"></div>
+    </div>
+
+    <!-- Журнал прийому ліків сьогодні -->
+    <div class="section-title">Прийом сьогодні</div>
+    <div id="medTodayLog">
+      <div class="card"><div class="card-text">Ліки ще не приймалися сьогодні.</div></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SLEEP ══════════════════ -->
+  <div class="section" id="sec-sleep">
+    <div class="section-title">🌙 Щоденник сну</div>
+    <div id="sleepStatsCards">
+      <div class="card"><div class="card-text" style="text-align:center">⏳ Завантаження статистики...</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📅 Останні 14 записів</div>
+      <div id="sleepHistoryList"><div class="card-text">Поки немає записів. Використовуй кнопки в розділі "Сьогодні".</div></div>
+    </div>
+    <div class="card" style="border-color:rgba(180,130,255,.2)">
+      <div class="card-title">💡 Про сон у 1.5–2 роки</div>
+      <div class="card-text">
+        <strong style="color:var(--sun)">Норма нічного сну:</strong> 10–12 годин.<br>
+        <strong style="color:var(--grass)">Денний сон:</strong> 1 раз, 1–2 години (до 3 років).<br>
+        <strong style="color:var(--purple)">Горщик і сон:</strong> Суха ніч = організм навчився давати сигнал. Процес 2–4 тижні.<br>
+        <strong style="color:var(--sky)">Без піжами:</strong> норма — менше перегрів, краще сон.<br><br>
+        📊 Дані сну аналізуються педіатром в аркуші "Зведення" Google Таблиці.
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ ASSESSMENT ══════════════════ -->
+  <div class="section" id="sec-assess">
+    <div class="section-title">📋 Оцінка розвитку</div>
+
+    <div class="card" style="border-color:rgba(33,158,188,.25)">
+      <div class="card-title">ℹ️ Як це працює</div>
+      <div class="card-text">
+        Питання завантажуються з Google Таблиці і фільтруються за віком дитини в місяцях. Два режими: стандартні педіатричні milestones і питання конкретної програми.
+      </div>
+      <div class="tip-box">💡 Заповнюйте раз на місяць. Результати зберігаються в аркуш "Оцінка" — доступні педіатру. Питання поза діапазоном віку автоматично приховуються.</div>
+    </div>
+
+    <!-- Вік і режим -->
+    <div class="card">
+      <div class="card-title">👶 Вік дитини і тип оцінки</div>
+      <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">
+        <div style="flex:1;min-width:120px">
+          <div style="font-size:12px;color:var(--soft);margin-bottom:6px">Вік (місяців)</div>
+          <input class="input-field" id="assessAge" type="number" min="1" max="84" placeholder="напр. 19" style="margin-top:0">
+        </div>
+        <button class="btn btn-sky" style="flex:0;padding:11px 18px;font-size:13px;white-space:nowrap" onclick="loadAssessQuestions()">📥 Завантажити питання</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:4px" id="assessModeRow">
+        <button class="btn" id="modeDev" style="background:var(--sky);color:#fff" onclick="switchAssessMode('dev')">🏥 Педіатричний чек-лист</button>
+        <button class="btn" id="modeProg" style="background:var(--card2);color:var(--soft)" onclick="switchAssessMode('program')">📚 По програмі</button>
+      </div>
+      <div class="sheets-status" id="assessLoadStatus"></div>
+    </div>
+
+    <!-- Легенда -->
+    <div style="display:flex;gap:6px;flex-wrap:wrap;padding:0 0 14px">
+      <span style="font-size:11px;padding:4px 10px;border-radius:50px;background:rgba(112,201,71,.15);color:var(--grass)">⬆ Вище норми</span>
+      <span style="font-size:11px;padding:4px 10px;border-radius:50px;background:rgba(33,158,188,.15);color:var(--sky)">✅ Норма</span>
+      <span style="font-size:11px;padding:4px 10px;border-radius:50px;background:rgba(255,183,3,.15);color:var(--sun)">⏳ Формується</span>
+      <span style="font-size:11px;padding:4px 10px;border-radius:50px;background:rgba(255,107,107,.15);color:var(--danger)">⚠ Варто до педіатра</span>
+    </div>
+
+    <div id="assessQuestionsContainer">
+      <div class="card"><div class="card-text" style="text-align:center">⬆ Вкажіть вік і натисніть "Завантажити питання"</div></div>
+    </div>
+
+    <div id="assessSubmitBlock" style="display:none">
+      <div class="card">
+        <div class="card-title">📊 Результат</div>
+        <div id="assessScoreSummary"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">💬 Коментар батьків</div>
+        <textarea class="assess-note" id="assessGeneralNote" placeholder="Що вас турбує? Що радує? Що хочете розвивати далі?..." rows="4"></textarea>
+      </div>
+      <button class="save-btn" onclick="submitAssessment()">📊 Зберегти в Google Таблицю</button>
+      <div class="sheets-status" id="assessStatus"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ PLAN ══════════════════ -->
+  <div class="section" id="sec-plan">
+    <div class="section-title">📋 Місячний план</div>
+    <div class="card">
+      <div class="card-title">🧠 Філософія</div>
+      <div class="card-text">
+        У 1,7 р. навчання = <strong style="color:var(--sun)">гра + рутина + твій приклад</strong>.
+        Вікно уваги: 3–7 хв. Дисципліна = передбачуваний порядок. Ніяких «уроків» — тільки ігри з ціллю.
+      </div>
+    </div>
+    <div class="week-grid" id="weekGrid"></div>
+    <div id="weekDetail"></div>
+  </div>
+
+  <!-- ══════════════════ SCRIPTS ══════════════════ -->
+  <div class="section" id="sec-scripts">
+    <div class="section-title">💬 Скрипти батьків</div>
+    <div id="scriptsList"></div>
+  </div>
+
+  <!-- ══════════════════ PROGRESS ══════════════════ -->
+  <div class="section" id="sec-progress">
+    <div class="section-title">📊 Прогрес</div>
+    <div id="progressContent">
+      <div class="card"><div class="card-text">Завантаження з Google Таблиці...</div></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ SETTINGS ══════════════════ -->
+  <div class="section" id="sec-settings">
+    <div class="section-title">⚙️ Налаштування</div>
+    <!-- ПРОФІЛЬ ДИТИНИ -->
+    <div class="card">
+      <div class="card-title">👦 Профіль дитини</div>
+      <div class="tip-box" style="margin-bottom:12px">Це ваші особисті дані. Всі поля — для вашої дитини. Зберігаються в аркуші "Налаштування" Google Таблиці.</div>
+
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">
+        <div style="font-size:40px" id="heroEmojiPreview">🦁</div>
+        <div style="flex:1">
+          <div class="setting-label">Аватар (будь-який емодзі)</div>
+          <input class="input-field" id="childEmoji" placeholder="🦁" maxlength="4"
+            oninput="document.getElementById('heroEmojiPreview').textContent=this.value||'🦁';document.getElementById('heroEmoji').textContent=this.value||'🦁'">
+        </div>
+      </div>
+
+      <div class="setting-label">Ім'я</div>
+      <input class="input-field" id="childName" placeholder="Ім'я дитини">
+
+      <div style="margin-top:10px">
+        <div class="setting-label">Дата народження</div>
+        <input class="input-field" id="childBirth" type="date"
+          onchange="state.childBirth=this.value; updateHeroAge();">
+        <div style="font-size:12px;color:var(--sky);margin-top:6px" id="ageDisplay">—</div>
+      </div>
+
+      <div style="margin-top:10px">
+        <div class="setting-label">Місто</div>
+        <input class="input-field" id="childCity" placeholder="Дніпро">
+      </div>
+
+      <div style="margin-top:10px">
+        <div class="setting-label">Алергени</div>
+        <div class="setting-sub">Через кому: молоко, яйця, глютен</div>
+        <input class="input-field" id="allergens" placeholder="не вказані">
+      </div>
+
+      <div style="margin-top:10px">
+        <div class="setting-label">Поточний місяць програми</div>
+        <div class="setting-sub">М1 = базовий план. М2+ = новий аркуш "Програма_М2" у таблиці</div>
+        <select class="input-field" id="currentMonth">
+          <option value="1">Місяць 1 (1.7–2 р.)</option>
+          <option value="2">Місяць 2</option>
+          <option value="3">Місяць 3</option>
+          <option value="4">Місяць 4</option>
+          <option value="5">Місяць 5</option>
+          <option value="6">Місяць 6</option>
+        </select>
+      </div>
+
+      <button class="save-btn" onclick="saveSettings()">💾 Зберегти профіль</button>
+      <div class="sheets-status" id="settingsStatus"></div>
+    </div>
+
+    <!-- ХАРАКТЕР І ВПОДОБАННЯ -->
+    <div class="card" style="border-color:rgba(112,201,71,.2)">
+      <div class="card-title">🧠 Характер і вподобання дитини</div>
+      <div class="tip-box" style="margin-bottom:12px">Редагується в аркуші <strong>"Профіль_дитини"</strong> Google Таблиці. Нижче — поточні дані. Ваші — як приклад для натхнення.</div>
+      <div id="profileCardContent">
+        <div class="card-text">Завантаження...</div>
+      </div>
+      <button class="save-btn" style="background:var(--card2);color:var(--soft);margin-top:10px;font-size:12px" onclick="loadChildProfile()">🔄 Оновити з таблиці</button>
+    </div>
+
+    <!-- АНТРОПОМЕТРІЯ -->
+    <div class="card" style="border-color:rgba(33,158,188,.2)">
+      <div class="card-title">📏 Ріст і вага</div>
+      <div class="card-text" style="margin-bottom:12px">Записуйте при кожному візиті до педіатра або раз на місяць.</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+        <div>
+          <div class="setting-label" style="margin-bottom:5px">Ріст (см)</div>
+          <input class="input-field" id="measHeight" type="number" placeholder="85" step="0.1">
+        </div>
+        <div>
+          <div class="setting-label" style="margin-bottom:5px">Вага (кг)</div>
+          <input class="input-field" id="measWeight" type="number" placeholder="12.5" step="0.1">
+        </div>
+      </div>
+      <div style="margin-bottom:10px">
+        <div class="setting-label" style="margin-bottom:5px">Обвід голови (см, необов'язково)</div>
+        <input class="input-field" id="measHead" type="number" placeholder="48" step="0.1">
+      </div>
+      <textarea class="notes-area" id="measNote" placeholder="Нотатка (зуби, хвороби, вакцинація...)" rows="2"></textarea>
+      <button class="save-btn" style="background:var(--sky)" onclick="saveMeasurement()">📏 Зберегти вимірювання</button>
+      <div class="sheets-status" id="measStatus"></div>
+    </div>
+
+    <div class="card" style="border-color:rgba(33,158,188,.25)">
+      <div class="card-title">📊 Google Таблиця</div>
+      <div class="card-text" style="margin-bottom:12px">Дані зберігаються в таблицю пов'язану зі скриптом. Програма читається з аркушів таблиці.</div>
+      <div style="background:rgba(33,158,188,.08);border:1px solid rgba(33,158,188,.18);border-radius:10px;padding:12px;margin-bottom:12px;font-size:12px;color:var(--soft);line-height:1.9">
+        <strong style="color:var(--sky)">Аркуші програми (редагуйте для патчів):</strong><br>
+        📚 <strong>Вправи</strong> — бібліотека всіх вправ з описами<br>
+        📅 <strong>Програма_М1</strong> — план місяця: тиждень | день | ID вправи<br>
+        🗓 <strong>Програма_Тижні</strong> — цілі і опис кожного тижня<br>
+        💬 <strong>Скрипти</strong> — фрази для батьків<br>
+        🍽️ <strong>Рецепти</strong> — база рецептів<br><br>
+        <strong style="color:var(--grass)">Аркуші логування (заповнюються автоматично):</strong><br>
+        📊 Виконання · Харчування · Горщик · Сон · Оцінка · Зведення
+      </div>
+      <div style="background:rgba(255,183,3,.08);border:1px solid rgba(255,183,3,.2);border-radius:10px;padding:12px;margin-bottom:12px;font-size:12px;color:var(--soft);line-height:1.7">
+        <strong style="color:var(--sun)">🔧 Перший запуск (один раз!):</strong><br>
+        1. Відкрийте Apps Script редактор<br>
+        2. Запустіть функцію <code style="background:rgba(255,255,255,.1);padding:1px 5px;border-radius:4px">setupSpreadsheet()</code><br>
+        3. Авторизуйте доступ до Sheets<br>
+        4. Таблиця заповниться автоматично<br><br>
+        <strong style="color:var(--sun)">📝 Як додати Місяць 2:</strong><br>
+        1. Скопіюйте аркуш <strong>Програма_М1</strong> → перейменуйте в <strong>Програма_М2</strong><br>
+        2. Відредагуйте вправи під нові цілі<br>
+        3. Змініть "Поточний місяць" вище на 2
+      </div>
+      <div style="margin-bottom:12px">
+        <div class="setting-label">URL центральної бази рецептів</div>
+        <div class="setting-sub">Web App URL файлу RecipeHub.gs (необов'язково)</div>
+        <input class="input-field" id="hubUrl" placeholder="https://script.google.com/macros/s/...">
+        <button class="save-btn" style="margin-top:8px" onclick="saveHubUrl()">💾 Зберегти URL бази</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Тест з'єднання з таблицею</div>
+          <div class="setting-sub">Надіслати тестовий рядок</div>
+        </div>
+        <button class="btn btn-start" style="flex:0;padding:8px 16px;font-size:12px" onclick="testConnection()">Тест</button>
+      </div>
+      <div class="sheets-status" id="testStatus"></div>
+    </div>
+
+    <div class="card" style="border-color:rgba(180,130,255,.2)">
+      <div class="card-title">📋 Оцінка розвитку — для педіатра</div>
+      <div class="card-text" style="font-size:13px;line-height:1.8">
+        Розділ "Оцінка" записує відповіді батьків в аркуш <strong>Оцінка</strong> Google Таблиці. Педіатр може відкрити таблицю і побачити динаміку по місяцях:<br><br>
+        📊 <strong>Аркуш "Зведення"</strong> — авто-оновлюваний звіт: фізична активність, сон, харчування, горщик, вік дитини.<br><br>
+        ⚠️ Відповіді з прапорцем (оцінка 1–2) позначаються в таблиці як <strong>"⚠ УВАГА"</strong> — для швидкої ідентифікації зон ризику.
+      </div>
+    </div>
+
+    <!-- АНТРОПОМЕТРІЯ ІСТОРІЯ -->
+    <div class="card" style="border-color:rgba(180,130,255,.2)">
+      <div class="card-title">📊 Антропометрія — графік</div>
+      <div id="measHistory"><div class="card-text">Натисніть для завантаження</div></div>
+      <button class="save-btn" style="background:var(--card2);color:var(--soft);margin-top:10px;font-size:12px" onclick="loadMeasHistory()">🔄 Завантажити виміри</button>
+    </div>
+
+    <!-- ПРИКОРМ / ВІК -->
+    <div class="card" style="border-color:rgba(255,183,3,.2)">
+      <div class="card-title">🥕 Прикорм і вікові етапи</div>
+      <div class="card-text" style="margin-bottom:10px">Продукти і активності відповідно до поточного віку.</div>
+      <div id="ageStageContent">
+        <div class="card-text">Вкажіть дату народження і збережіть — з'явиться актуальна інформація.</div>
+      </div>
+    </div>
+
+    <div class="card" style="border-color:rgba(112,201,71,.2)">
+      <div class="card-title">🔧 Версія і патчі</div>
+      <div id="patchInfoContent"><div class="card-text">Завантаження...</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">ℹ️ Про платформу</div>
+      <div class="card-text" style="font-size:13px;line-height:1.9">
+        🦁 Маленький Герой v3.0<br>
+        ⚙️ Google Apps Script + Google Sheets<br>
+        📚 Програма живе в таблиці — патчі без коду<br>
+        🌙 Щоденник сну з аналізом<br>
+        📋 Оцінка розвитку для педіатра<br>
+        🍽️ Харчування + рецепти з рейтингом<br>
+        🚽 Журнал горщика з паттернами
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-item active" onclick="showSection('today')"><span class="nav-icon">📅</span>День</button>
+  <button class="nav-item"        onclick="showSection('food')"><span class="nav-icon">🍽️</span>Їжа</button>
+  <button class="nav-item"        onclick="showSection('sleep')"><span class="nav-icon">🌙</span>Сон</button>
+  <button class="nav-item"        onclick="showSection('assess')"><span class="nav-icon">📋</span>Оцінка</button>
+  <button class="nav-item"        onclick="showSection('pharmacy')"><span class="nav-icon">💊</span>Аптечка</button>
+  <button class="nav-item"        onclick="showSection('progress')"><span class="nav-icon">📊</span>Прогрес</button>
+  <button class="nav-item"        onclick="showSection('settings')"><span class="nav-icon">⚙️</span>Налаш</button>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  МАЛЕНЬКИЙ ГЕРОЙ v3.0 — JS (читає програму з Google Sheets)
+// ═══════════════════════════════════════════════════════════════
+
+// Стан — програма завантажується з Sheets при старті
+let PROGRAM = { exercises:[], program:[], weeks:[], scripts:[], month:1 };
+
+const DAY_NAMES      = ['Нд','Пн','Вт','Ср','Чт','Пт','Сб'];
+const DAY_NAMES_FULL = ["Неділя","Понеділок","Вівторок","Середа","Четвер","П'ятниця","Субота"];
+
+const TAG_MAP = {
+  lang:['Мова','tag-lang'], phys:['Фізика','tag-phys'],
+  mind:['Мислення','tag-mind'], social:['Соціальність','tag-social'], self:['Самостійність','tag-self']
+};
+
+let state = {
+  currentWeek : 1,
+  currentDay  : new Date().getDay(),
+  completedEx : {},
+  notes       : {},
+  childName   : 'Маленький Герой',
+  childBirth  : '',
+  currentMonth: 1,
+  allergens   : '',
+  mealType    : 'Сніданок',
+  mealRating  : 0,
+  sleepActive : false,
+  sleepType   : '',
+  sleepStart  : null,
+  sleepTimerInterval: null,
+  sleepForm   : {},
+  assessAnswers: {}
+};
+
+try { state.completedEx = JSON.parse(localStorage.getItem('completedEx')||'{}'); } catch(e){}
+try { state.notes = JSON.parse(localStorage.getItem('notes')||'{}'); } catch(e){}
+try { state.childName = localStorage.getItem('childName')||'Маленький Герой'; } catch(e){}
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+function init() {
+  generateStars();
+  startClock();
+  buildMealCards();
+  buildWeekGridSmall();
+  loadDayConfig(); // завантажує блоки і потім будує розпорядок
+  loadSettingsUI();
+  loadChildProfile();
+
+  // Pre-load recipes for inline search
+  try {
+    google.script.run
+      .withSuccessHandler(function(r){ if(r && r.length) _allRecipes = r; })
+      .withFailureHandler(function(){})
+      .getRecipes();
+  } catch(e){}
+  document.getElementById('heroName').textContent = state.childName;
+  showStatus('sheetsStatus','⏳ Завантаження програми з таблиці...','');
+
+  // Завантажуємо програму і налаштування з Sheets
+  try {
+    google.script.run
+      .withSuccessHandler(function(prog) {
+        if (prog && prog.status === 'ok') {
+          PROGRAM = prog;
+          state.currentMonth = prog.month || 1;
+        }
+        buildDayGrid();
+        buildWeekGrid();
+        buildScripts();
+        renderDay(state.currentDay);
+        showStatus('sheetsStatus','● Програма завантажена (місяць '+state.currentMonth+')','ok');
+      })
+      .withFailureHandler(function(e) {
+        // Fallback — рендеримо з порожньою програмою
+        buildDayGrid();
+        buildWeekGrid();
+        buildScripts();
+        renderDay(state.currentDay);
+        showStatus('sheetsStatus','⚠ Таблиця недоступна — виконайте setupSpreadsheet()','err');
+      })
+      .getProgramData(null);
+
+    google.script.run
+      .withSuccessHandler(function(s) {
+        if (!s) return;
+        if (s.childName) { state.childName = s.childName; document.getElementById('heroName').textContent = s.childName; }
+        if (s.childBirth)   state.childBirth   = s.childBirth;
+        if (s.currentMonth) state.currentMonth = parseInt(s.currentMonth)||1;
+        if (s.allergens)    state.allergens    = s.allergens;
+        loadSettingsUI();
+      })
+      .getChildSettings();
+
+    google.script.run
+      .withSuccessHandler(renderSleepStats)
+      .withFailureHandler(function(){})
+      .getSleepStats();
+
+    google.script.run
+      .withSuccessHandler(renderProgress)
+      .withFailureHandler(function(){renderProgress(null);})
+      .getStats();
+
+  } catch(e) {
+    buildDayGrid(); buildWeekGrid(); buildScripts();
+    renderDay(state.currentDay);
+    showStatus('sheetsStatus','⚠ Apps Script недоступний','err');
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  STARS + CLOCK
+// ═══════════════════════════════════════════════
+function generateStars() {
+  const bg = document.getElementById('skyBg');
+  for (let i = 0; i < 55; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const sz = Math.random()*2.5+.5;
+    s.style.cssText = `width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;animation-delay:${Math.random()*3}s;animation-duration:${2+Math.random()*3}s`;
+    bg.appendChild(s);
+  }
+}
+
+function startClock() {
+  function upd() {
+    const now = new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Kiev'}));
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    document.getElementById('clock').textContent = h+':'+m;
+    const dn = ["Неділя","Понеділок","Вівторок","Середа","Четвер","П'ятниця","Субота"];
+    const mn = ['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
+    const dateStr = `${dn[now.getDay()]}, ${now.getDate()} ${mn[now.getMonth()]}`;
+    document.getElementById('dateStr').textContent = dateStr;
+    const td = document.getElementById('todayDate');
+    if (td) td.textContent = dateStr;
+  }
+  upd(); setInterval(upd,30000);
+}
+
+// ═══════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════
+const SEC_KEYWORDS = {
+  today:'День', food:'Їжа', sleep:'Сон', assess:'Оцін',
+  pharmacy:'Апт', plan:'План', scripts:'Скр', progress:'Прог', settings:'Налаш'
+};
+
+
+
+// ═══════════════════════════════════════════════
+//  DAY GRID
+// ═══════════════════════════════════════════════
+function buildWeekGridSmall() {
+  const grid = document.getElementById('weekGridSmall');
+  if (!grid) return;
+  grid.innerHTML = '';
+  const weeks = PROGRAM.weeks.length ? PROGRAM.weeks : [
+    {num:1,label:'Основи'},{num:2,label:'Мова'},{num:3,label:'Сила'},{num:4,label:'Синтез'}
+  ];
+  weeks.forEach(w => {
+    const btn = document.createElement('button');
+    btn.className = 'week-btn' + (w.num === state.currentWeek ? ' active' : '');
+    btn.innerHTML = `<div class="wnum">${w.num}</div><div class="wlabel">${w.label}</div>`;
+    btn.onclick = () => {
+      state.currentWeek = w.num;
+      buildWeekGridSmall();
+      buildDayGrid();
+      renderDay(state.currentDay);
+      switchDayView('exercises');
+    };
+    grid.appendChild(btn);
+  });
+}
+
+function buildDayGrid() {
+  const grid = document.getElementById('dayGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  DAY_NAMES.forEach((name,i) => {
+    const btn = document.createElement('button');
+    btn.className = 'day-btn'+(i===state.currentDay?' active':'');
+    btn.innerHTML = `<div class="dname">${name}</div><div class="dnum">${i+1}</div>`;
+    btn.onclick = () => { state.currentDay=i; buildDayGrid(); renderDay(i); };
+    grid.appendChild(btn);
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  GET EXERCISES FOR DAY — з програми Sheets
+// ═══════════════════════════════════════════════
+function getExercisesForDay(day, week) {
+  // Крок 1: дивимося план місяця
+  const planItems = PROGRAM.program.filter(p => p.week===week && p.day===day);
+  if (planItems.length > 0) {
+    return planItems
+      .sort((a,b)=>a.order-b.order)
+      .map(p => {
+        const ex = PROGRAM.exercises.find(e => e.id===p.exId);
+        return ex || null;
+      })
+      .filter(Boolean);
+  }
+  // Fallback якщо план порожній — по тижнях/днях у бібліотеці
+  return PROGRAM.exercises.filter(ex =>
+    ex.weeks.includes(week) && ex.days.includes(day)
+  );
+}
+
+// ═══════════════════════════════════════════════
+//  RENDER EXERCISES
+// ═══════════════════════════════════════════════
+function renderDay(day) {
+  const titleEl = document.getElementById('dayTitle');
+  if (titleEl) titleEl.textContent = DAY_NAMES_FULL[day]+' — вправи';
+  const exList = getExercisesForDay(day, state.currentWeek);
+  const list   = document.getElementById('exerciseList');
+  if (!list) return;
+  list.innerHTML = '';
+
+  if (!exList.length) {
+    list.innerHTML = '<div class="card"><div class="card-text">Для цього дня вправ немає в програмі 🎉<br><span style="font-size:12px;color:var(--soft)">Якщо таблиця порожня — запустіть setupSpreadsheet() в Apps Script.</span></div></div>';
+  } else {
+    const trigger = document.createElement('div');
+    trigger.className = 'trigger-card';
+    trigger.innerHTML = `<div class="trigger-icon">🍳</div><div><div class="trigger-title">Тригер для батьків</div><div class="trigger-text">Між вправами 1–2: один ставить варитися обід. Або: дитина на вежі Монтессорі миє овочі поки ви нарізаєте.</div></div>`;
+    list.appendChild(trigger);
+    exList.forEach(ex => renderExercise(ex, list));
+  }
+  updateProgress(exList);
+}
+
+function renderExercise(ex, container) {
+  if (!ex) return;
+  const key  = `${ex.id}_${state.currentWeek}_${state.currentDay}`;
+  const done = !!state.completedEx[key];
+
+  const tagHtml = (ex.tags||[]).map(t => {
+    const [label,cls] = TAG_MAP[t]||[t,''];
+    return `<span class="tag ${cls}">${label}</span>`;
+  }).join('');
+
+  const durMatch = (ex.duration||'').match(/(\d+)/);
+  const durSec   = durMatch ? parseInt(durMatch[1])*60 : 300;
+
+  const scripts  = (ex.scripts||[]).map(s =>
+    `<div class="script-box"><div class="script-title">${s.title}</div><div class="script-text">${s.text}</div></div>`
+  ).join('');
+
+  const adultHtml = ex.adult
+    ? `<div class="adult-section"><div class="adult-title">👨‍👩‍👦 Що робить дорослий</div><div class="adult-text">${ex.adult}</div></div>`
+    : '';
+
+  const noteVal = state.notes[key]||'';
+  const card    = document.createElement('div');
+  card.className = 'ex-card';
+  card.innerHTML = `
+    <div class="ex-header" onclick="toggleEx('${ex.id}')">
+      <div class="ex-emoji">${ex.emoji}</div>
+      <div class="ex-info">
+        <div class="ex-name">${ex.name}</div>
+        <div class="ex-meta">${ex.duration}${ex.isRitual?' · Ритуал':''}${ex.isPoolDay?' · 🏊 Басейн':''}</div>
+      </div>
+      <div class="ex-status ${done?'done':''}" id="status_${ex.id}">${done?'✓':''}</div>
+    </div>
+    <div class="ex-body" id="exbody_${ex.id}">
+      <div class="tag-row">${tagHtml}</div>
+      <div class="ex-desc">${(ex.desc||'').replace(/\n/g,'<br>')}</div>
+      ${adultHtml}
+      <div class="timer-row">
+        <div class="timer-display" id="timer_${ex.id}">0:00</div>
+        <div class="timer-bar-wrap"><div class="timer-bar" id="timerbar_${ex.id}"></div></div>
+      </div>
+      <div class="btn-row" style="margin-bottom:10px">
+        <button class="btn btn-start" id="btnstart_${ex.id}" onclick="startTimer('${ex.id}',${durSec})">▶ Старт</button>
+        <button class="btn btn-stop"  id="btnstop_${ex.id}"  onclick="stopTimer('${ex.id}')" style="display:none">⏹ Пауза</button>
+        <button class="btn btn-done"  onclick="markDone('${ex.id}','${ex.name||ex.id}')">✓ Виконано</button>
+      </div>
+      ${scripts}
+      <textarea class="notes-area" id="notes_${ex.id}" placeholder="Нотатки до вправи..." rows="2">${noteVal}</textarea>
+      <button class="btn btn-sky" onclick="saveNote('${ex.id}')">💾 Зберегти нотатку</button>
+    </div>`;
+  container.appendChild(card);
+}
+
+function toggleEx(id) { document.getElementById('exbody_'+id).classList.toggle('open'); }
+
+// ═══════════════════════════════════════════════
+//  TIMER
+// ═══════════════════════════════════════════════
+const timerIntervals = {};
+
+function startTimer(exId, durSec) {
+  if (timerIntervals[exId]) return;
+  const start = Date.now();
+  document.getElementById('btnstart_'+exId).style.display='none';
+  document.getElementById('btnstop_'+exId).style.display='';
+  timerIntervals[exId] = setInterval(() => {
+    const el=Math.floor((Date.now()-start)/1000),m=Math.floor(el/60),s=el%60;
+    const td=document.getElementById('timer_'+exId);
+    const tb=document.getElementById('timerbar_'+exId);
+    if(td) td.textContent=`${m}:${String(s).padStart(2,'0')}`;
+    if(tb){ const p=Math.min(100,(el/durSec)*100); tb.style.width=p+'%'; if(p>=100)tb.style.background='var(--success)'; }
+  },1000);
+}
+
+function stopTimer(exId) {
+  if (timerIntervals[exId]) { clearInterval(timerIntervals[exId]); delete timerIntervals[exId]; }
+  const bs=document.getElementById('btnstart_'+exId); if(bs) bs.style.display='';
+  const bp=document.getElementById('btnstop_'+exId);  if(bp) bp.style.display='none';
+}
+
+// ═══════════════════════════════════════════════
+//  MARK DONE + NOTES
+// ═══════════════════════════════════════════════
+function markDone(exId, exName) {
+  stopTimer(exId);
+  const key  = `${exId}_${state.currentWeek}_${state.currentDay}`;
+  const note = (document.getElementById('notes_'+exId)||{}).value||'';
+  state.completedEx[key] = { time:new Date().toISOString() };
+  try { localStorage.setItem('completedEx',JSON.stringify(state.completedEx)); } catch(e){}
+  const st = document.getElementById('status_'+exId);
+  if(st){ st.classList.add('done'); st.textContent='✓'; }
+  const _tid = toast('Зберігаємо вправу...','loading');
+  try {
+    google.script.run
+      .withSuccessHandler(()=>{ dismissToast(_tid); toast('✓ Вправу записано!','ok'); })
+      .saveExercise({ type:'exercise_done', exercise:exId, exerciseName:exName,
+        week:state.currentWeek, day:state.currentDay, note,
+        childName:state.childName, timestamp:new Date().toISOString() });
+  } catch(e){}
+  updateProgress(getExercisesForDay(state.currentDay,state.currentWeek));
+  setTimeout(()=>{ const b=document.getElementById('exbody_'+exId); if(b) b.classList.remove('open'); },1000);
+}
+
+function saveNote(exId) {
+  const key=`${exId}_${state.currentWeek}_${state.currentDay}`;
+  const el=document.getElementById('notes_'+exId); if(!el) return;
+  state.notes[key]=el.value;
+  try { localStorage.setItem('notes',JSON.stringify(state.notes)); } catch(e){}
+  try {
+    google.script.run.saveNote({ exercise:exId, week:state.currentWeek,
+      day:state.currentDay, note:el.value, childName:state.childName, timestamp:new Date().toISOString() });
+  } catch(e){}
+  el.style.borderColor='var(--success)';
+  setTimeout(()=>{ el.style.borderColor=''; },1500);
+}
+
+// ═══════════════════════════════════════════════
+//  PROGRESS RING
+// ═══════════════════════════════════════════════
+function updateProgress(exercises) {
+  const total = exercises.length;
+  const done  = exercises.filter(ex=>!!state.completedEx[`${ex.id}_${state.currentWeek}_${state.currentDay}`]).length;
+  const p=document.getElementById('todayProgress'); if(p) p.textContent=`${done} / ${total}`;
+  const c=document.getElementById('progCircle');
+  if(c) c.style.strokeDashoffset=163.4*(1-(total>0?done/total:0));
+}
+
+// ═══════════════════════════════════════════════
+//  WEEK PLAN (читаємо з PROGRAM)
+// ═══════════════════════════════════════════════
+function buildWeekGrid() {
+  const grid = document.getElementById('weekGrid'); if(!grid) return;
+  grid.innerHTML='';
+  const weeks = PROGRAM.weeks.length ? PROGRAM.weeks : [
+    {num:1,label:'Основи',color:'#FFB703'},{num:2,label:'Мова',color:'#219EBC'},
+    {num:3,label:'Сила',color:'#70C947'},{num:4,label:'Синтез',color:'#b482ff'}
+  ];
+  weeks.forEach(w=>{
+    const btn=document.createElement('button');
+    btn.className='week-btn'+(w.num===state.currentWeek?' active':'');
+    btn.innerHTML=`<div class="wnum">${w.num}</div><div class="wlabel">${w.label}</div>`;
+    btn.onclick=()=>{ state.currentWeek=w.num; buildWeekGrid(); showWeekDetail(w.num); renderDay(state.currentDay); };
+    grid.appendChild(btn);
+  });
+  showWeekDetail(state.currentWeek);
+}
+
+function showWeekDetail(weekNum) {
+  const weeks = PROGRAM.weeks.length ? PROGRAM.weeks : [];
+  const w     = weeks.find(x=>x.num===weekNum);
+  const det   = document.getElementById('weekDetail'); if(!det) return;
+  const goalItems = w ? w.goals.map(g=>`<li><span>→</span>${g}</li>`).join('') : '';
+  det.innerHTML=`
+    <div class="week-goal-card">
+      <div class="week-goal-title">Тиждень ${weekNum}${w?' — '+w.theme:''}</div>
+      ${w?`<div class="card-text" style="margin-bottom:12px">${w.description}</div>`:''}
+      ${goalItems?`<div class="week-goal-title" style="margin-top:8px">Цілі тижня</div><ul class="week-goal-list">${goalItems}</ul>`:''}
+    </div>
+    <div class="card">
+      <div class="card-title">🗓 Навантаження по днях</div>
+      <div class="day-grid" id="weekDayGrid"></div>
+      <div class="tip-box" style="margin-top:10px">💡 Ритуали (горщик, зуби, зарядка, прибирання, відбій) — щодня. Вони фундамент. Програма редагується в аркуші "Програма_М${state.currentMonth}" таблиці.</div>
+    </div>`;
+  const wdg=document.getElementById('weekDayGrid'); if(!wdg) return;
+  DAY_NAMES.forEach((name,i)=>{
+    const cnt=getExercisesForDay(i,weekNum).length;
+    const btn=document.createElement('button');
+    btn.className='day-btn';
+    btn.innerHTML=`<div class="dname">${name}</div><div class="dnum" style="font-size:11px">${cnt} впр</div>`;
+    btn.onclick=()=>{ state.currentDay=i; showSection('today'); buildDayGrid(); renderDay(i); };
+    wdg.appendChild(btn);
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  SCRIPTS (читаємо з PROGRAM)
+// ═══════════════════════════════════════════════
+function buildScripts() {
+  const c=document.getElementById('scriptsList'); if(!c) return;
+  c.innerHTML='';
+  const scripts = PROGRAM.scripts.length ? PROGRAM.scripts : [];
+  if (!scripts.length) {
+    c.innerHTML='<div class="card"><div class="card-text">Скрипти завантажуються з таблиці...</div></div>';
+    return;
+  }
+  scripts.forEach(cat=>{
+    const card=document.createElement('div'); card.className='card';
+    const items=cat.items.map(it=>
+      `<div style="margin-bottom:12px"><div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px">${it.title}</div><div class="card-text">${it.text}</div></div><div class="divider"></div>`
+    ).join('');
+    card.innerHTML=`<div class="card-title">${cat.category}</div>${items}`;
+    c.appendChild(card);
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  СОН — УПРАВЛІННЯ
+// ═══════════════════════════════════════════════
+function startSleep(type) {
+  state.sleepActive = true;
+  state.sleepType   = type;
+  state.sleepStart  = new Date();
+  state.sleepForm   = {};
+
+  const lbl = document.getElementById('sleepTypeLabel');
+  if(lbl) lbl.textContent = type+' сон';
+  const block = document.getElementById('sleepActiveBlock');
+  if(block) block.style.display='';
+  const form = document.getElementById('sleepFormBlock');
+  if(form) form.style.display='none';
+
+  // Сховати кнопки старту
+  const btns = document.querySelectorAll('.sleep-btn-start');
+  btns.forEach(b=>b.style.display='none');
+
+  // Показати денний/нічний рядок
+  const dryRow = document.getElementById('dryNightRow');
+  if(dryRow) dryRow.style.display = type==='Нічний'?'':'none';
+
+  // Таймер сну
+  if(state.sleepTimerInterval) clearInterval(state.sleepTimerInterval);
+  state.sleepTimerInterval = setInterval(()=>{
+    const elapsed = Math.floor((Date.now()-state.sleepStart)/1000);
+    const h=Math.floor(elapsed/3600), m=Math.floor((elapsed%3600)/60), s=elapsed%60;
+    const el=document.getElementById('sleepTimerDisplay');
+    if(el) el.textContent = h>0?`${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`:`${m}:${String(s).padStart(2,'0')}`;
+  },1000);
+}
+
+function endSleep() {
+  if(!state.sleepActive) return;
+  clearInterval(state.sleepTimerInterval);
+  state.sleepEnd = new Date();
+
+  document.getElementById('sleepActiveBlock').style.display='none';
+  document.getElementById('sleepFormBlock').style.display='';
+  document.querySelectorAll('.sleep-opt').forEach(el=>el.classList.remove('sel'));
+}
+
+function cancelSleep() {
+  clearInterval(state.sleepTimerInterval);
+  state.sleepActive=false;
+  const block=document.getElementById('sleepActiveBlock'); if(block) block.style.display='none';
+  const form=document.getElementById('sleepFormBlock'); if(form) form.style.display='none';
+  document.querySelectorAll('.sleep-btn-start').forEach(b=>b.style.display='');
+}
+
+function selSleep(key, el, val) {
+  // Знімаємо виділення з siblings тієї ж групи
+  el.parentElement.querySelectorAll('.sleep-opt').forEach(o=>o.classList.remove('sel'));
+  el.classList.add('sel');
+  state.sleepForm[key]=val;
+}
+
+function saveSleepForm() {
+  const note=(document.getElementById('sleepFormNote')||{}).value||'';
+  const payload={
+    sleepType  : state.sleepType,
+    startTime  : state.sleepStart  ? state.sleepStart.toISOString()  : null,
+    endTime    : state.sleepEnd    ? state.sleepEnd.toISOString()    : null,
+    dryNight   : state.sleepType==='Нічний' ? (state.sleepForm.dryNight||'') : 'н/з',
+    fallAsleep : state.sleepForm.fallAsleep||'',
+    moodAfter  : state.sleepForm.moodAfter||'',
+    quality    : state.sleepForm.quality||'',
+    note, childName:state.childName, date:new Date().toISOString()
+  };
+  try {
+    const _sleepTid = toast('Зберігаємо сон...','loading');
+    google.script.run
+      .withSuccessHandler(r=>{
+        dismissToast(_sleepTid);
+        toast('✓ Сон записано! '+Math.round(r.duration||0)+' хв','ok');
+        showStatus('sleepFormStatus','✓ Збережено!','ok');
+        setTimeout(()=>{
+          document.getElementById('sleepFormBlock').style.display='none';
+          document.querySelectorAll('.sleep-btn-start').forEach(b=>b.style.display='');
+          state.sleepActive=false;
+          try { google.script.run.withSuccessHandler(renderSleepStats).getSleepStats(); } catch(e){}
+        },2000);
+      })
+      .withFailureHandler(e=>showStatus('sleepFormStatus','✗ '+e.message,'err'))
+      .saveSleepLog(payload);
+  } catch(e){ showStatus('sleepFormStatus','✗ Помилка','err'); }
+}
+
+function renderSleepStats(s) {
+  const c=document.getElementById('sleepStatsCards'); if(!c) return;
+  if(!s||s.error){ c.innerHTML='<div class="card"><div class="card-text">Статистика недоступна.</div></div>'; return; }
+
+  c.innerHTML=`
+    <div class="sleep-card">
+      <div class="card-title" style="color:var(--purple)">📊 Статистика сну</div>
+      <div class="sleep-stat-row">
+        <div class="sleep-stat"><div class="sleep-stat-val">${s.total||0}</div><div class="sleep-stat-lbl">Записів</div></div>
+        <div class="sleep-stat"><div class="sleep-stat-val">${s.dryNights||0}</div><div class="sleep-stat-lbl">Сухих ночей</div></div>
+        <div class="sleep-stat"><div class="sleep-stat-val">${s.avgQuality||'—'}</div><div class="sleep-stat-lbl">Якість ср.</div></div>
+      </div>
+      <div class="sleep-stat-row" style="margin-top:8px">
+        <div class="sleep-stat" style="grid-column:span 3"><div class="sleep-stat-val" style="font-size:22px">${s.avgDuration||0} хв</div><div class="sleep-stat-lbl">Середня тривалість</div></div>
+      </div>
+    </div>`;
+
+  const hist=document.getElementById('sleepHistoryList'); if(!hist) return;
+  if(!s.entries||!s.entries.length){ hist.innerHTML='<div class="card-text">Поки немає записів.</div>'; return; }
+  const moodIcons={'😭 Зі сльозами':'😭','😕 Примхував':'😕','😐 Спокійно':'😐','😊 Весело':'😊','🤩 Чудово!':'🤩'};
+  hist.innerHTML=s.entries.map(e=>`
+    <div style="padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05)">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px">
+        <span style="font-size:12px;font-weight:700;color:var(--purple)">${e.type||''}</span>
+        <span style="font-size:11px;color:var(--soft)">${e.date||''}</span>
+      </div>
+      <div style="font-size:12px;color:var(--soft)">
+        ${e.start?'⏰ '+e.start+' → '+(e.end||'?'):''} 
+        ${e.duration?'('+e.duration+' хв)':''} 
+        ${e.dryNight&&e.dryNight!=='н/з'?'· '+e.dryNight:''}
+        ${e.moodAfter?(moodIcons[e.moodAfter]||e.moodAfter):''}
+        ${e.quality?'· ⭐'+e.quality:''}
+      </div>
+      ${e.note?`<div style="font-size:11px;color:var(--soft);margin-top:3px">📝 ${e.note}</div>`:''}
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════
+//  ОЦІНКА РОЗВИТКУ — ДИНАМІЧНА З SHEETS
+// ═══════════════════════════════════════════════
+let assessQuestions = [];
+let assessMode = 'dev'; // 'dev' або 'program'
+const AREA_LABELS = {
+  'Фізичний розвиток':'🏃 Фізичний розвиток',
+  'Мова':'🗣️ Мова і комунікація',
+  'Пізнавальний розвиток':'🧠 Пізнавальний розвиток',
+  'Соціальний розвиток':'👥 Соціальний розвиток',
+  'Самостійність':'🪥 Самостійність',
+  'Програма':'📚 Програма'
+};
+const INTERP_CONFIG = {
+  above: { label:'⬆ Вище норми', color:'var(--grass)',   bg:'rgba(112,201,71,.12)' },
+  norm:  { label:'✅ Норма',      color:'var(--sky)',     bg:'rgba(33,158,188,.12)' },
+  below: { label:'⏳ Формується', color:'var(--sun)',     bg:'rgba(255,183,3,.12)' },
+  alert: { label:'⚠ До педіатра', color:'var(--danger)', bg:'rgba(255,107,107,.12)' }
+};
+
+function switchAssessMode(mode) {
+  assessMode = mode;
+  document.getElementById('modeDev').style.background  = mode==='dev'    ? 'var(--sky)' : 'var(--card2)';
+  document.getElementById('modeDev').style.color       = mode==='dev'    ? '#fff' : 'var(--soft)';
+  document.getElementById('modeProg').style.background = mode==='program'? 'var(--sky)' : 'var(--card2)';
+  document.getElementById('modeProg').style.color      = mode==='program'? '#fff' : 'var(--soft)';
+  if (assessQuestions.length > 0) renderAssessQuestions();
+}
+
+function loadAssessQuestions() {
+  const ageEl = document.getElementById('assessAge');
+  const age   = parseInt(ageEl ? ageEl.value : 0) || calcAgeMonths() || 19;
+  if (ageEl && !ageEl.value) ageEl.value = age;
+
+  showStatus('assessLoadStatus','⏳ Завантаження питань з таблиці...','');
+  const c = document.getElementById('assessQuestionsContainer');
+  if (c) c.innerHTML='<div class="card"><div class="card-text" style="text-align:center">⏳ Завантаження...</div></div>';
+
+  try {
+    const _qTid = toast('Завантаження питань...','loading');
+    google.script.run
+      .withSuccessHandler(function(data) {
+        dismissToast(_qTid);
+        if (data.status === 'ok' || data.questions) {
+          assessQuestions = data.questions || [];
+          renderAssessQuestions();
+          showStatus('assessLoadStatus','✓ Завантажено '+assessQuestions.filter(q=>q.type===assessMode).length+' питань для '+age+' міс.','ok');
+        } else {
+          showStatus('assessLoadStatus','⚠ '+data.message,'err');
+          renderFallbackAssess(age);
+        }
+      })
+      .withFailureHandler(function(e) {
+        dismissToast(_qTid);
+        showStatus('assessLoadStatus','⚠ Таблиця недоступна — базові питання','err');
+        renderFallbackAssess(age);
+      })
+      .getAssessmentQuestions(age);
+  } catch(e) {
+    showStatus('assessLoadStatus','⚠ Apps Script недоступний','err');
+    renderFallbackAssess(age);
+  }
+}
+
+function renderAssessQuestions() {
+  const age  = parseInt((document.getElementById('assessAge')||{}).value) || 19;
+  const qs   = assessQuestions.filter(q => q.type === assessMode);
+  const c    = document.getElementById('assessQuestionsContainer');
+  if (!c) return;
+  if (!qs.length) {
+    c.innerHTML = '<div class="card"><div class="card-text">Питань для цього режиму не знайдено. Перевірте аркуш "Питання_оцінки" в таблиці або запустіть setupAssessmentOnly().</div></div>';
+    return;
+  }
+
+  // Групуємо по областях
+  const groups = {};
+  qs.forEach(q => {
+    if (!groups[q.area]) groups[q.area] = [];
+    groups[q.area].push(q);
+  });
+
+  let html = '';
+  Object.entries(groups).forEach(([area, questions]) => {
+    const label = AREA_LABELS[area] || area;
+    html += `<div class="card" style="margin-bottom:14px">
+      <div class="card-title">${label}</div>`;
+    questions.forEach(q => {
+      // Визначаємо контекст по віку
+      let ageContext = '';
+      if (q.normalAge && age > q.normalAge + 3) {
+        ageContext = `<div style="font-size:10px;color:var(--soft);margin-bottom:4px">📅 Зазвичай до ${q.normalAge} міс</div>`;
+      } else if (q.aboveAge && age <= q.aboveAge) {
+        ageContext = `<div style="font-size:10px;color:var(--grass);margin-bottom:4px">⬆ Раніше середнього</div>`;
+      }
+      html += `<div class="assess-q" id="aq_${q.id}">
+        ${ageContext}
+        <div class="assess-q-text">${q.question}</div>
+        ${q.note ? `<div style="font-size:11px;color:var(--soft);margin:4px 0;font-style:italic">📌 ${q.note}</div>` : ''}
+        <div class="assess-answers" id="aa_${q.id}">
+          ${(q.answers||[]).map((a,i) => {
+            const ic = INTERP_CONFIG[a.interp] || INTERP_CONFIG.norm;
+            return `<button class="assess-ans" onclick="selectAssessAnswer2('${q.id}','${a.text.replace(/'/g,"\'")}',${a.score},'${a.interp}','${q.area}',this)">${a.text}</button>`;
+          }).join('')}
+        </div>
+        <div id="interp_${q.id}" style="display:none;font-size:11px;padding:4px 8px;border-radius:6px;margin-top:4px"></div>
+        <textarea class="assess-note" id="anote_${q.id}" placeholder="Нотатка..." rows="1"></textarea>
+      </div>`;
+    });
+    html += '</div>';
+  });
+
+  c.innerHTML = html;
+  document.getElementById('assessSubmitBlock').style.display = '';
+  state.assessAnswers = {};
+  updateAssessScore();
+}
+
+function renderFallbackAssess(age) {
+  // Базовий набір питань якщо Sheets недоступний
+  const fallback = [
+    {id:'f1',area:'Фізичний розвиток',question:'Ходить впевнено без підтримки',answers:[{text:'Так',score:5,interp:'norm'},{text:'Іноді падає',score:3,interp:'norm'},{text:'Ні',score:1,interp:'alert'}]},
+    {id:'f2',area:'Мова',question:'Говорить окремі слова зі змістом',answers:[{text:'10+ слів',score:5,interp:'norm'},{text:'3–9 слів',score:4,interp:'norm'},{text:'1–2 слова',score:2,interp:'below'},{text:'Не говорить',score:1,interp:'alert'}]},
+    {id:'f3',area:'Соціальний розвиток',question:'Вказує пальцем на предмети',answers:[{text:'Так, активно',score:5,interp:'norm'},{text:'Іноді',score:3,interp:'norm'},{text:'Ні',score:1,interp:'alert'}]},
+    {id:'f4',area:'Самостійність',question:'Самостійно їсть ложкою',answers:[{text:'Так',score:5,interp:'norm'},{text:'З допомогою',score:3,interp:'norm'},{text:'Ні',score:1,interp:'below'}]}
+  ];
+  assessQuestions = fallback.map(q => ({...q, type:'dev', source:'fallback'}));
+  renderAssessQuestions();
+}
+
+function selectAssessAnswer2(qId, answer, score, interp, area, el) {
+  document.getElementById('aa_'+qId).querySelectorAll('.assess-ans').forEach(b => b.classList.remove('sel'));
+  el.classList.add('sel');
+  state.assessAnswers[qId] = { answer, score, interp, area };
+  // Показуємо інтерпретацію
+  const ic  = INTERP_CONFIG[interp] || INTERP_CONFIG.norm;
+  const iEl = document.getElementById('interp_'+qId);
+  if (iEl) {
+    iEl.textContent = ic.label;
+    iEl.style.display = '';
+    iEl.style.color = ic.color;
+    iEl.style.background = ic.bg;
+  }
+  updateAssessScore();
+}
+
+function updateAssessScore() {
+  const answered = Object.values(state.assessAnswers);
+  if (!answered.length) return;
+
+  const counts = { above:0, norm:0, below:0, alert:0 };
+  answered.forEach(a => { if (counts[a.interp]!==undefined) counts[a.interp]++; });
+
+  const total = answered.length;
+  const sumEl = document.getElementById('assessScoreSummary');
+  if (!sumEl) return;
+
+  const alerts = counts.alert > 0
+    ? `<div style="background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.3);border-radius:10px;padding:10px;margin-top:10px;font-size:13px;color:var(--danger)">⚠ ${counts.alert} відповід(і) потребують уваги педіатра. Збережіть результати і покажіть лікарю.</div>`
+    : '';
+
+  sumEl.innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px">
+      <div style="background:rgba(112,201,71,.1);border-radius:10px;padding:10px;text-align:center">
+        <div style="font-family:'Unbounded',sans-serif;font-size:20px;font-weight:800;color:var(--grass)">${counts.above}</div>
+        <div style="font-size:10px;color:var(--soft)">Вище норми</div>
+      </div>
+      <div style="background:rgba(33,158,188,.1);border-radius:10px;padding:10px;text-align:center">
+        <div style="font-family:'Unbounded',sans-serif;font-size:20px;font-weight:800;color:var(--sky)">${counts.norm}</div>
+        <div style="font-size:10px;color:var(--soft)">Норма</div>
+      </div>
+      <div style="background:rgba(255,183,3,.1);border-radius:10px;padding:10px;text-align:center">
+        <div style="font-family:'Unbounded',sans-serif;font-size:20px;font-weight:800;color:var(--sun)">${counts.below}</div>
+        <div style="font-size:10px;color:var(--soft)">Формується</div>
+      </div>
+      <div style="background:rgba(255,107,107,.1);border-radius:10px;padding:10px;text-align:center">
+        <div style="font-family:'Unbounded',sans-serif;font-size:20px;font-weight:800;color:var(--danger)">${counts.alert}</div>
+        <div style="font-size:10px;color:var(--soft)">До педіатра</div>
+      </div>
+    </div>
+    <div style="font-size:12px;color:var(--soft)">Відповіли на ${total} з ${assessQuestions.filter(q=>q.type===assessMode).length} питань</div>
+    ${alerts}`;
+}
+
+function submitAssessment() {
+  const answered = Object.keys(state.assessAnswers).length;
+  if (answered < 3) { showStatus('assessStatus','⚠ Дайте відповідь хоча б на 3 питання','err'); return; }
+
+  const age  = parseInt((document.getElementById('assessAge')||{}).value) || calcAgeMonths() || 0;
+  const note = (document.getElementById('assessGeneralNote')||{}).value||'';
+  const answers = Object.entries(state.assessAnswers).map(([qId, ans]) => {
+    const q = assessQuestions.find(x => x.id===qId) || {};
+    return {
+      area    : ans.area,
+      question: q.question || qId,
+      answer  : ans.answer,
+      score   : ans.score,
+      note    : (document.getElementById('anote_'+qId)||{}).value||'',
+      flag    : ans.interp==='alert' ? '⚠ УВАГА' : ''
+    };
+  });
+
+  try {
+    const _assTid = toast('Зберігаємо оцінку...','loading');
+    google.script.run
+      .withSuccessHandler(r => { dismissToast(_assTid); toast('✓ Збережено '+r.saved+' відповідей!','ok'); showStatus('assessStatus','✓ Збережено','ok'); })
+      .withFailureHandler(e => { dismissToast(_assTid); toast('✗ '+e.message,'err'); showStatus('assessStatus','✗ Помилка','err'); })
+      .saveAssessment({ answers, childName:state.childName, ageMonths:age,
+        note, type:assessMode, timestamp:new Date().toISOString() });
+  } catch(e) { showStatus('assessStatus','✗ Помилка','err'); }
+}
+
+// ═══════════════════════════════════════════════
+//  ПРОФІЛЬ ДИТИНИ — ДИНАМІЧНИЙ
+// ═══════════════════════════════════════════════
+
+// Профіль завантажується з Sheets; fallback — значення за замовчуванням
+let childProfile = {
+  emoji     : "🦁",
+  city      : "Дніпро",
+  strengths : ["Кмітливість","Координація","Причинно-наслідкове мислення","Артикуляція"],
+  weaknesses: ["Сором'язливість з незнайомими","Надмірна обережність при новому","Рішучість першого кроку"],
+  likes     : ["Машинки і рольові ігри","Кидання м'яч у ціль","Конструктор (вільний)","Музика і кружляння","Будова тіла і органи"],
+  dislikes  : ["Пластилін","Складання по зразку","Довгі тихі заняття без руху"],
+  notes     : ""
+};
+
+function updateHeroAge() {
+  const months = calcAgeMonths();
+  const years  = Math.floor(months / 12);
+  const rem    = months % 12;
+  let ageStr   = '';
+  if (years > 0 && rem > 0) ageStr = years + ' р. ' + rem + ' міс';
+  else if (years > 0)       ageStr = years + ' р.';
+  else if (rem > 0)         ageStr = rem + ' міс.';
+  else                      ageStr = 'вік не вказано';
+
+  const city = childProfile.city || state.city || 'Дніпро';
+
+  const sub  = document.getElementById('heroSub');
+  const age  = document.getElementById('heroAge');
+  const em   = document.getElementById('heroEmoji');
+  if (sub) sub.textContent = ageStr + ' · ' + city;
+  if (age) age.textContent = ageStr;
+  if (em && childProfile.emoji) em.textContent = childProfile.emoji;
+
+  // Update assess age field
+  const aa = document.getElementById('assessAge');
+  if (aa && months > 0 && !aa.value) aa.value = months;
+
+  // Update settings display
+  const ageDisplay = document.getElementById('ageDisplay');
+  if (ageDisplay && months > 0) ageDisplay.textContent = ageStr;
+}
+
+function loadChildProfile() {
+  try {
+    google.script.run
+      .withSuccessHandler(function(profile) {
+        if (!profile || profile.status === 'error') return;
+        if (profile.emoji)      childProfile.emoji     = profile.emoji;
+        if (profile.city)       childProfile.city      = profile.city;
+        if (profile.strengths)  childProfile.strengths = profile.strengths;
+        if (profile.weaknesses) childProfile.weaknesses= profile.weaknesses;
+        if (profile.likes)      childProfile.likes     = profile.likes;
+        if (profile.dislikes)   childProfile.dislikes  = profile.dislikes;
+        if (profile.notes)      childProfile.notes     = profile.notes;
+        updateHeroAge();
+        renderProfileCard();
+        renderAgeStage();
+        // Load game types from profile
+        if (profile.gameTypes && profile.gameTypes.length) {
+          window._customGameTypes = profile.gameTypes;
+        }
+      })
+      .withFailureHandler(function() { updateHeroAge(); })
+      .getChildProfile();
+  } catch(e) { updateHeroAge(); }
+}
+
+function renderProfileCard() {
+  const el = document.getElementById('profileCardContent');
+  if (!el) return;
+  const p = childProfile;
+  el.innerHTML = `
+    <div style="margin-bottom:14px">
+      <div style="font-size:12px;font-weight:700;color:var(--grass);margin-bottom:6px">💪 Сильні сторони</div>
+      ${p.strengths.map(s=>`<div style="font-size:13px;color:var(--soft);padding:3px 0">✓ ${s}</div>`).join('')}
+    </div>
+    <div style="margin-bottom:14px">
+      <div style="font-size:12px;font-weight:700;color:var(--sun);margin-bottom:6px">🎯 Зони росту</div>
+      ${p.weaknesses.map(w=>`<div style="font-size:13px;color:var(--soft);padding:3px 0">→ ${w}</div>`).join('')}
+    </div>
+    <div style="margin-bottom:14px">
+      <div style="font-size:12px;font-weight:700;color:var(--sky);margin-bottom:6px">❤️ Любить</div>
+      ${p.likes.map(l=>`<div style="font-size:13px;color:var(--soft);padding:3px 0">★ ${l}</div>`).join('')}
+    </div>
+    <div>
+      <div style="font-size:12px;font-weight:700;color:var(--danger);margin-bottom:6px">✗ Не заходить</div>
+      ${p.dislikes.map(d=>`<div style="font-size:13px;color:var(--soft);padding:3px 0">✕ ${d}</div>`).join('')}
+    </div>
+    ${p.notes ? `<div class="tip-box" style="margin-top:10px">${p.notes}</div>` : ''}`;
+}
+
+function calcAgeMonths() {
+  if (!state.childBirth) return 0;
+  try {
+    const b = new Date(state.childBirth);
+    const now = new Date();
+    return (now.getFullYear()-b.getFullYear())*12+(now.getMonth()-b.getMonth());
+  } catch(e){ return 0; }
+}
+
+// ═══════════════════════════════════════════════
+//  INLINE MEAL TOGGLES
+// ═══════════════════════════════════════════════
+function toggleInlineMeal(id) {
+  const el=document.getElementById(id); if(el) el.classList.toggle('open');
+}
+function toggleMeal(id) {
+  const el=document.getElementById('mealbody_'+id); if(el) el.classList.toggle('open');
+}
+
+// ═══════════════════════════════════════════════
+//  MEAL LOG
+// ═══════════════════════════════════════════════
+function selectMealType(btn, type) {
+  state.mealType=type;
+  document.querySelectorAll('#mealTypeRow .btn').forEach(b=>{ b.style.background='var(--card2)'; b.style.color='var(--soft)'; });
+  btn.style.background='var(--sky)'; btn.style.color='#fff';
+}
+
+function setRating(n) {
+  state.mealRating=n;
+  for(let i=1;i<=5;i++){
+    const el=document.getElementById('star'+i); if(el) el.classList.toggle('lit',i<=n);
+  }
+  const labels=["","Майже нічого","Трохи","Нормально","Добре","Все зʼїв!"];
+  const lbl=document.getElementById('ratingLabel'); if(lbl) lbl.textContent=labels[n]||'';
+}
+
+function saveMealEntry() {
+  const dish=(document.getElementById('mealDish')||{}).value||'';
+  const note=(document.getElementById('mealNote')||{}).value||'';
+  if(!dish){ showStatus('mealStatus','⚠ Введіть назву страви','err'); return; }
+  try {
+    const _mealTid = toast('Зберігаємо прийом їжі...','loading');
+    google.script.run
+      .withSuccessHandler(()=>{
+        dismissToast(_mealTid); toast('✓ Прийом їжі записано!','ok');
+        showStatus('mealStatus','✓ Записано','ok');
+        const d=document.getElementById('mealDish'); if(d) d.value='';
+        const n=document.getElementById('mealNote'); if(n) n.value='';
+        setRating(0);
+      })
+      .withFailureHandler(e=>showStatus('mealStatus','✗ '+e.message,'err'))
+      .saveMeal({ mealType:state.mealType, dish, rating:state.mealRating, note,
+        childName:state.childName, timestamp:new Date().toISOString() });
+  } catch(e){ showStatus('mealStatus','✗ Помилка','err'); }
+}
+
+// ═══════════════════════════════════════════════
+//  POTTY
+// ═══════════════════════════════════════════════
+function logPotty(event) {
+  const now=new Date(), h=now.getHours();
+  const tod=h<7?'Нічний (до 7:00)':h<12?'Ранковий':h<17?'Денний':'Вечірній';
+  const labels={dry:"🌟 Суха ніч",success:"✅ Горщик (успішно)",wet:"💧 Мокрий"};
+  try {
+    const _pottyTid = toast('Записуємо...','loading');
+    google.script.run
+      .withSuccessHandler(()=>{ dismissToast(_pottyTid); toast('✓ '+labels[event]+' записано!','ok'); showStatus('pottyStatus','✓ Записано','ok'); })
+      .withFailureHandler(()=>{ dismissToast(_pottyTid); toast('✓ '+labels[event],'ok'); })
+      .savePottyLog({ event:labels[event], timeOfDay:tod,
+        childName:state.childName, timestamp:now.toISOString() });
+  } catch(e){ showStatus('pottyStatus','✓ '+labels[event],'ok'); }
+}
+
+// ═══════════════════════════════════════════════
+//  PROGRESS
+// ═══════════════════════════════════════════════
+function renderProgress(stats) {
+  const c=document.getElementById('progressContent'); if(!c) return;
+  if(!stats||stats.error){
+    const local=Object.keys(state.completedEx).length;
+    c.innerHTML=`<div class="card"><div class="card-title">🏆 Локальний прогрес</div><div style="font-family:'Unbounded',sans-serif;font-size:36px;font-weight:800;color:var(--sun)">${local}</div><div class="card-text">вправ виконано (локально)</div></div><div class="card"><div class="card-text">Дані з таблиці недоступні.</div></div><button class="save-btn" style="background:var(--danger)" onclick="if(confirm('Скинути прогрес?')){localStorage.removeItem('completedEx');location.reload()}">🗑 Скинути</button>`;
+    return;
+  }
+  const weekBars=[1,2,3,4].map((n,i)=>{
+    const d=stats.weekStats[i]||0, pct=d>0?Math.min(100,Math.round(d/3)):0;
+    return `<div class="card" style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div class="card-title" style="margin:0">Тиждень ${n}</div>
+        <span class="badge badge-blue">${d} вик.</span>
+      </div>
+      <div class="progress-bar-mini"><div class="progress-bar-mini-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+  const notesHtml=(stats.recentNotes||[]).map(n=>
+    `<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05)"><div style="font-size:11px;color:var(--sun);margin-bottom:3px">${n.exercise} · ${n.time}</div><div class="card-text">${n.note}</div></div>`
+  ).join('')||'<div class="card-text">Нотаток ще немає</div>';
+  c.innerHTML=`
+    <div class="card"><div class="card-title">🏆 Загалом виконано</div>
+      <div style="font-family:'Unbounded',sans-serif;font-size:36px;font-weight:800;color:var(--sun)">${stats.totalExercises}</div>
+      <div class="card-text">вправ з початку програми</div></div>
+    <div class="card"><div class="card-title">🍽️ Прийоми їжі</div>
+      <div style="font-family:'Unbounded',sans-serif;font-size:28px;font-weight:800;color:var(--sky)">${stats.totalMeals}</div></div>
+    <div class="card"><div class="card-title">🚽 Горщик</div>
+      <div style="font-family:'Unbounded',sans-serif;font-size:28px;font-weight:800;color:var(--grass)">${stats.totalPotty}</div>
+      <div class="card-text">сухих ночей: <strong style="color:var(--sun)">${stats.pottyNight}</strong></div></div>
+    ${weekBars}
+    <div class="card"><div class="card-title">📝 Останні нотатки</div>${notesHtml}</div>
+    <button class="save-btn" style="background:var(--danger);margin-bottom:10px" onclick="if(confirm('Скинути локальний прогрес?')){localStorage.removeItem('completedEx');location.reload()}">🗑 Скинути локальний прогрес</button>`;
+}
+
+// ═══════════════════════════════════════════════
+//  SETTINGS
+// ═══════════════════════════════════════════════
+function saveSettings() {
+  state.childName   =(document.getElementById('childName')||{}).value||'Маленький Герой';
+  state.childBirth  =(document.getElementById('childBirth')||{}).value||'';
+  state.currentMonth=parseInt((document.getElementById('currentMonth')||{}).value)||1;
+  state.allergens   =(document.getElementById('allergens')||{}).value||'';
+  childProfile.emoji=(document.getElementById('childEmoji')||{}).value||childProfile.emoji;
+  childProfile.city =(document.getElementById('childCity')||{}).value||childProfile.city;
+  try { localStorage.setItem('childName',state.childName); } catch(e){}
+  document.getElementById('heroName').textContent = state.childName;
+  updateHeroAge();
+  
+  try {
+    const _settTid = toast('Зберігаємо налаштування...','loading');
+    google.script.run
+      .withSuccessHandler(()=>{ dismissToast(_settTid); toast('✓ Налаштування збережено','ok'); showStatus('settingsStatus','✓ Збережено','ok'); })
+      .saveChildSettings({ childName:state.childName, childBirth:state.childBirth,
+        currentMonth:state.currentMonth, allergens:state.allergens });
+  } catch(e){ showStatus('settingsStatus','✓ Збережено локально','ok'); }
+}
+
+function testConnection() {
+  showStatus('testStatus','Тестування...','');
+  try {
+    google.script.run
+      .withSuccessHandler(r=>showStatus('testStatus',r.message,r.status==='ok'?'ok':'err'))
+      .withFailureHandler(e=>showStatus('testStatus','✗ '+e.message,'err'))
+      .testConnection();
+  } catch(e){ showStatus('testStatus','✗ Помилка','err'); }
+}
+
+// ═══════════════════════════════════════════════
+//  RECIPES
+// ═══════════════════════════════════════════════
+function showAddRecipe() {
+  const f=document.getElementById('addRecipeForm'); if(f) f.style.display=f.style.display==='none'?'block':'none';
+}
+
+function saveRecipe() {
+  const payload={
+    name:(document.getElementById('rName')||{}).value||'',
+    category:(document.getElementById('rCat')||{}).value||'',
+    ingredients:(document.getElementById('rIng')||{}).value||'',
+    time:(document.getElementById('rTime')||{}).value||'',
+    portions:(document.getElementById('rPortions')||{}).value||'',
+    steps:(document.getElementById('rSteps')||{}).value||'',
+    tower:(document.getElementById('rTower')||{}).value||'',
+    allergens:(document.getElementById('rAllergens')||{}).value||'',
+    notes:(document.getElementById('rNotes')||{}).value||'',
+    childName:state.childName, timestamp:new Date().toISOString()
+  };
+  if(!payload.name){ showStatus('recipeStatus','⚠ Введіть назву','err'); return; }
+  try {
+    const _recTid = toast('Зберігаємо рецепт...','loading');
+    google.script.run
+      .withSuccessHandler(()=>{
+        dismissToast(_recTid); toast('✓ Рецепт збережено!','ok');
+        showStatus('recipeStatus','✓ Збережено','ok');
+        ['rName','rIng','rTime','rPortions','rSteps','rTower','rAllergens','rNotes'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+        loadRecipes();
+      })
+      .withFailureHandler(e=>showStatus('recipeStatus','✗ '+e.message,'err'))
+      .saveRecipe(payload);
+  } catch(e){ showStatus('recipeStatus','✗ Помилка','err'); }
+}
+
+function loadRecipes() {
+  const c=document.getElementById('recipeList'); if(!c) return;
+  c.innerHTML='<div class="card-text" style="text-align:center;padding:10px">⏳...</div>';
+  try {
+    google.script.run.withSuccessHandler(renderRecipes).withFailureHandler(()=>{ c.innerHTML='<div class="card-text">Рецептів немає або таблиця недоступна.</div>'; }).getRecipes();
+  } catch(e){ c.innerHTML='<div class="card-text">Рецептів поки немає.</div>'; }
+}
+
+
+// ── TOAST ─────────────────────────────────────────────
+let _toastId = 0;
+function toast(msg, type, duration) {
+  const container = document.getElementById('toast-container');
+  if (!container) return null;
+  const id = ++_toastId;
+  const el  = document.createElement('div');
+  el.dataset.tid = id;
+  if (type === 'loading') {
+    el.className = 'toast info';
+    el.innerHTML = '<div class="toast-spinner"></div><span>' + msg + '</span>';
+  } else {
+    el.className = 'toast ' + (type==='ok'?'ok':type==='err'?'err':'info');
+    const icon = type==='ok'?'✓':type==='err'?'✗':'ℹ';
+    el.innerHTML = '<span>' + icon + '</span><span>' + msg + '</span>';
+  }
+  container.appendChild(el);
+  const dur = duration !== undefined ? duration : (type==='loading'?30000:type==='err'?4000:2500);
+  if (dur > 0) setTimeout(()=>dismissToast(id), dur);
+  return id;
+}
+function dismissToast(id) {
+  const el = document.querySelector('[data-tid="'+id+'"]');
+  if (!el) return;
+  el.style.animation = 'toastOut .25s ease forwards';
+  setTimeout(()=>el.remove(), 250);
+}
+function showStatus(id, msg, cls) {
+  const el=document.getElementById(id); if(!el) return;
+  el.textContent=msg; el.className='sheets-status '+(cls||'');
+}
+
+// ═══════════════════════════════════════════════
+//  BUILD MEAL CARDS (static — залишаємо в JS)
+// ═══════════════════════════════════════════════
+// ═══════════════════════════════════════════════
+//  РОЗПОРЯДОК ДНЯ — CHECKLIST ENGINE
+// ═══════════════════════════════════════════════
+
+// Визначення блоків дня — завантажується статично,
+// конкретні вправи кожного блоку — з PROGRAM (Sheets)
+// ── ДНІ ТА ІГРИ — завантажуються з аркушів таблиці ──────────────
+// Fallback якщо таблиця недоступна
+const DEFAULT_DAY_FLOW_BLOCKS = [
+  {id:"wakeup",    emoji:"🌅", name:"Прокидання і ранок",       time:"7:00–8:00",    color:"rgba(255,183,3,.15)",   borderColor:"rgba(255,183,3,.3)",   order:1,  active:true, hasTimer:false,hasGames:false,hasMeal:false,hasSleep:false,
+   triggerText:"",
+   items:[{id:"potty_am",emoji:"🚽",label:"Горщик — одразу після підйому",note:"",hasRating:false,hasTime:false},{id:"wash",emoji:"💧",label:"Вмивання — разом",note:"",hasRating:false,hasTime:false},{id:"teeth",emoji:"🦷",label:"Чистка зубів — у кожного своя щітка",note:"",hasRating:false,hasTime:false},{id:"gymnastics",emoji:"🌅",label:"Зарядка 5 хв — під музику",hasTimer:true,timerMin:5,note:"",hasRating:false,hasTime:false}]},
+  {id:"breakfast", emoji:"🍳", name:"Сніданок",                 time:"8:00–8:30",   color:"rgba(255,183,3,.1)",    borderColor:"rgba(255,183,3,.2)",    order:2,  active:true, hasTimer:false,hasGames:false,hasMeal:true, hasSleep:false, mealType:"Сніданок",
+   triggerText:"",
+   items:[{id:"brekfast_ate",emoji:"✅",label:"Скільки з'їв",hasRating:true,note:"",hasTime:false}]},
+  {id:"activity1", emoji:"🎮", name:"Активність — Блок 1",      time:"9:00–11:00",  color:"rgba(33,158,188,.1)",   borderColor:"rgba(33,158,188,.25)", order:3,  active:true, hasTimer:true, timerMin:90,hasGames:true,hasMeal:false,hasSleep:false,
+   triggerText:"⏰ Поки грає — другий батько ставить варитися обід",
+   items:[{id:"act1_done",emoji:"✅",label:"Блок завершено",note:"",hasRating:false,hasTime:false}]},
+  {id:"walk",      emoji:"🏊", name:"Прогулянка / Басейн",       time:"11:00–12:00", color:"rgba(112,201,71,.08)",  borderColor:"rgba(112,201,71,.2)",  order:4,  active:true, hasTimer:false,hasGames:false,hasMeal:false,hasSleep:false,
+   triggerText:"",
+   items:[{id:"walk_out",emoji:"👟",label:"Вийшли на вулицю / басейн",note:"",hasRating:false,hasTime:false},{id:"walk_naming",emoji:"🗣️",label:"Називалка — хто що побачив",note:"",hasRating:false,hasTime:false},{id:"walk_done",emoji:"✅",label:"Повернулися",note:"",hasRating:false,hasTime:false}]},
+  {id:"lunch",     emoji:"☀️", name:"Обід",                      time:"12:00–12:45", color:"rgba(33,158,188,.1)",   borderColor:"rgba(33,158,188,.25)", order:5,  active:true, hasTimer:false,hasGames:false,hasMeal:true, hasSleep:false, mealType:"Обід",
+   triggerText:"🏗️ Вежа Монтессорі: миє овочі до варіння",
+   items:[{id:"lunch_tower",emoji:"🏗️",label:"Вежа Монтессорі — мив/ліпив разом",note:"",hasRating:false,hasTime:false},{id:"lunch_ate",emoji:"✅",label:"Скільки з'їв",hasRating:true,note:"",hasTime:false},{id:"potty_pre_nap",emoji:"🚽",label:"Горщик перед сном",note:"",hasRating:false,hasTime:false}]},
+  {id:"nap",       emoji:"😴", name:"Денний сон",                time:"12:45–14:30", color:"rgba(100,80,160,.15)",  borderColor:"rgba(180,130,255,.25)",order:6,  active:true, hasTimer:false,hasGames:false,hasMeal:false,hasSleep:true,
+   triggerText:"",
+   items:[{id:"toys_away",emoji:"🧹",label:"Іграшки в коробку",note:"",hasRating:false,hasTime:false},{id:"nap_ritual",emoji:"📖",label:"Тиха казка / пісня",note:"",hasRating:false,hasTime:false},{id:"nap_start",emoji:"😴",label:"Заснув",hasTime:true,note:"",hasRating:false}]},
+  {id:"activity2", emoji:"🎮", name:"Активність — Блок 2",      time:"14:30–16:00", color:"rgba(33,158,188,.1)",   borderColor:"rgba(33,158,188,.25)", order:7,  active:true, hasTimer:true, timerMin:60,hasGames:true,hasMeal:false,hasSleep:false,
+   triggerText:"",
+   items:[{id:"act2_done",emoji:"✅",label:"Блок завершено",note:"",hasRating:false,hasTime:false}]},
+  {id:"snack",     emoji:"🍎", name:"Полуденок",                 time:"15:30–16:00", color:"rgba(112,201,71,.08)",  borderColor:"rgba(112,201,71,.2)",  order:8,  active:true, hasTimer:false,hasGames:false,hasMeal:true, hasSleep:false, mealType:"Полуденок",
+   triggerText:"⏰ Готувати поки самостійна гра",
+   items:[{id:"snack_ate",emoji:"✅",label:"Скільки з'їв",hasRating:true,note:"",hasTime:false}]},
+  {id:"evening",   emoji:"🌿", name:"Вечірня прогулянка",        time:"16:30–18:30", color:"rgba(112,201,71,.07)",  borderColor:"rgba(112,201,71,.15)", order:9,  active:true, hasTimer:false,hasGames:false,hasMeal:false,hasSleep:false,
+   triggerText:"",
+   items:[{id:"eve_out",emoji:"🌳",label:"Прогулянка або двір",note:"",hasRating:false,hasTime:false},{id:"eve_free",emoji:"🎈",label:"Вільна гра (без завдань)",note:"",hasRating:false,hasTime:false}]},
+  {id:"dinner",    emoji:"🌙", name:"Вечеря",                    time:"18:30–19:30", color:"rgba(100,100,180,.12)", borderColor:"rgba(160,160,220,.2)", order:10, active:true, hasTimer:false,hasGames:false,hasMeal:true, hasSleep:false, mealType:"Вечеря",
+   triggerText:"",
+   items:[{id:"dinner_ate",emoji:"✅",label:"Скільки з'їв",hasRating:true,note:"",hasTime:false}]},
+  {id:"bedtime",   emoji:"🌙", name:"Ритуал відбою",             time:"20:00–21:00", color:"rgba(100,80,160,.15)",  borderColor:"rgba(180,130,255,.25)",order:11, active:true, hasTimer:false,hasGames:false,hasMeal:false,hasSleep:false,
+   triggerText:"",
+   items:[{id:"bed_wipe",emoji:"🛁",label:"Купання / обтирання",note:"",hasRating:false,hasTime:false},{id:"bed_teeth",emoji:"🦷",label:"Зуби разом",note:"",hasRating:false,hasTime:false},{id:"bed_potty",emoji:"🚽",label:"Горщик перед сном",note:"",hasRating:false,hasTime:false},{id:"bed_story",emoji:"📖",label:"Казка вголос",note:"",hasRating:false,hasTime:false},{id:"bed_lights",emoji:"🌙",label:"Гасимо світло",hasTime:true,note:"",hasRating:false}]}
+];
+
+const DEFAULT_GAME_TYPES = [
+  {id:"cars",     emoji:"🚗", label:"Машинки / рольова гра",   active:true, order:1},
+  {id:"blocks",   emoji:"🏗️", label:"Конструктор / будівництво",active:true,order:2},
+  {id:"throwing", emoji:"🎯", label:"Кидання / м'яч у ціль",  active:true, order:3},
+  {id:"book",     emoji:"📚", label:"Книжка / картинки",        active:true, order:4},
+  {id:"colors",   emoji:"🔴", label:"Кольори і форми",          active:true, order:5},
+  {id:"music",    emoji:"🎵", label:"Пісні / танці",            active:true, order:6},
+  {id:"sorter",   emoji:"🔵", label:"Сортер / вкладиші",        active:true, order:7},
+  {id:"sand",     emoji:"🏖️", label:"Кінетичний пісок",         active:true, order:8},
+  {id:"brave",    emoji:"🦁", label:"Виклик хороброго лева",    active:true, order:9},
+  {id:"doctor",   emoji:"👨‍⚕️", label:"Рольова гра: лікар",      active:true,order:10},
+  {id:"puzzle",   emoji:"🧩", label:"Пазл / логіка",            active:true,order:11},
+  {id:"drawing",  emoji:"✏️", label:"Малювання",                active:true,order:12},
+  {id:"outdoor",  emoji:"🌳", label:"Вулична гра / майданчик",  active:true,order:13},
+  {id:"water",    emoji:"💧", label:"Ігри з водою",             active:true,order:14},
+  {id:"custom",   emoji:"⬜", label:"Своє (вписати вручну)",     active:true,order:15}
+];
+
+// Активні масиви — заміняються при завантаженні з таблиці
+let DAY_FLOW_BLOCKS = DEFAULT_DAY_FLOW_BLOCKS.slice();
+let GAME_TYPES      = DEFAULT_GAME_TYPES.slice();
+
+// ── Завантаження конфігурації розпорядку з таблиці ──────────────
+function loadDayConfig() {
+  try {
+    google.script.run
+      .withSuccessHandler(function(cfg) {
+        if (!cfg || cfg.status !== 'ok') return; // fallback already set
+
+        // ── Оновлюємо блоки ────────────────────────────────────
+        if (cfg.blocks && cfg.blocks.length) {
+          DAY_FLOW_BLOCKS = cfg.blocks
+            .filter(b => b.active !== false)
+            .sort((a, b) => (a.order||99) - (b.order||99));
+        }
+
+        // ── Оновлюємо типи ігор ─────────────────────────────────
+        if (cfg.gameTypes && cfg.gameTypes.length) {
+          GAME_TYPES = cfg.gameTypes
+            .filter(g => g.active !== false)
+            .sort((a, b) => (a.order||99) - (b.order||99));
+        }
+
+        // Перебудовуємо розпорядок
+        buildDayFlow();
+        showStatus('sheetsStatus', '● Розпорядок завантажено з таблиці', 'ok');
+      })
+      .withFailureHandler(function() {
+        // Fallback — defaults вже встановлені
+        buildDayFlow();
+      })
+      .getDayConfig();
+  } catch(e) {
+    buildDayFlow();
+  }
+}
+
+// Стан розпорядку дня
+const dayLog = {
+  checked   : {},   // blockId_itemId → true
+  ratings   : {},   // blockId → 1-5
+  notes     : {},   // blockId_itemId → string
+  games     : {},   // activityBlockId → Set of game ids
+  gameFavs  : {},   // game id → count
+  meals     : {},   // mealType → {recipeId, recipeName, note}
+  timers    : {},   // blockId → {start, end, elapsed}
+  times     : {},   // itemId → 'HH:MM'
+  custom    : {}    // custom game text
+};
+
+// Завантажуємо з localStorage
+(function loadDayLog(){
+  const today = new Date().toISOString().slice(0,10);
+  try {
+    const saved = JSON.parse(localStorage.getItem('dayLog_'+today)||'{}');
+    Object.assign(dayLog, saved);
+    // Відновлюємо games як об'єкти (не Set)
+    if (dayLog.games) {
+      Object.keys(dayLog.games).forEach(k => {
+        if (!dayLog.games[k]) dayLog.games[k] = {};
+      });
+    }
+  } catch(e){}
+})();
+
+function saveDayLog() {
+  const today = new Date().toISOString().slice(0,10);
+  try {
+    // Convert games objects to plain objects for JSON
+    const toSave = Object.assign({}, dayLog);
+    localStorage.setItem('dayLog_'+today, JSON.stringify(toSave));
+  } catch(e){}
+}
+
+// ── ВІДОБРАЖЕННЯ РОЗПОРЯДКУ ──────────────────────
+function buildDayFlow() {
+  const container = document.getElementById('dayFlowList');
+  if (!container) return;
+  container.innerHTML = '';
+
+  DAY_FLOW_BLOCKS.forEach(block => {
+    const blockEl = buildFlowBlock(block);
+    container.appendChild(blockEl);
+  });
+  updateDayProgress();
+
+  // Drag handles embedded in HTML template
+  enableDragDrop(container);
+}
+
+function buildFlowBlock(block) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'flow-block';
+  wrapper.id = 'fb_' + block.id;
+  wrapper.style.borderColor = block.borderColor || 'rgba(255,255,255,.05)';
+
+  const isDone   = isBlockDone(block);
+  const hasAny   = hasBlockAny(block);
+  const checkCls = isDone ? 'done' : hasAny ? 'partial' : '';
+
+  // Header
+  wrapper.innerHTML = `
+    <div class="flow-block-header">
+      <div class="drag-handle" title="Потягни для зміни порядку" 
+           onmousedown="event.stopPropagation()" 
+           onclick="event.stopPropagation()">≡</div>
+      <div style="flex:1;display:flex;align-items:center;gap:12px;cursor:pointer" onclick="toggleFlowBlock('${block.id}')">
+      <div class="flow-block-icon">${block.emoji}</div>
+      <div class="flow-block-info">
+        <div class="flow-block-name">${block.name}</div>
+        <div class="flow-block-meta">${block.time || ''}</div>
+      </div>
+      <div class="flow-block-check ${checkCls}" id="fbcheck_${block.id}" onclick="event.stopPropagation();toggleBlockDone('${block.id}')">
+        ${isDone ? '✓' : hasAny ? '—' : ''}
+      </div>
+      </div>
+    </div>
+    <div class="flow-block-body" id="fbbody_${block.id}"></div>`;
+
+  // Build body
+  const body = wrapper.querySelector('.flow-block-body');
+
+  // Trigger hint
+  if (block.triggerText) {
+    body.innerHTML += `<div class="trigger-card" style="margin:10px 0 12px"><div class="trigger-icon">⏰</div><div><div class="trigger-text">${block.triggerText}</div></div></div>`;
+  }
+
+  // Timer
+  if (block.hasTimer) {
+    body.innerHTML += buildTimerHTML(block.id, block.timerMin || 30);
+  }
+
+  // Checklist items
+  const checklistHTML = buildChecklistHTML(block);
+  if (checklistHTML) body.innerHTML += checklistHTML;
+
+  // Games grid
+  if (block.hasGames) {
+    body.innerHTML += buildGamesHTML(block.id);
+  }
+
+  // Meal section
+  if (block.hasMeal) {
+    body.innerHTML += buildMealInlineHTML(block.id, block.mealType);
+  }
+
+  // Sleep link
+  if (block.hasSleep) {
+    body.innerHTML += `<div class="tip-box">😴 Для запису сну використовуй кнопку "Денний сон" нижче або у верхній частині розпорядку</div>`;
+  }
+
+  // Block note
+  body.innerHTML += `
+    <textarea class="notes-area" id="fbnote_${block.id}" placeholder="Нотатка до блоку..." rows="2"
+      onchange="saveDayLog()" style="margin-top:10px">${dayLog.notes[block.id]||''}</textarea>
+    <button class="btn btn-sky" style="width:100%;padding:10px;font-size:13px" onclick="saveBlockData('${block.id}')">
+      💾 Зберегти блок
+    </button>`;
+
+  // Wire up textarea
+  setTimeout(() => {
+    const ta = document.getElementById('fbnote_' + block.id);
+    if (ta) ta.addEventListener('input', () => {
+      dayLog.notes[block.id] = ta.value;
+      saveDayLog();
+    });
+  }, 0);
+
+  return wrapper;
+}
+
+function buildChecklistHTML(block) {
+  if (!block.items || !block.items.length) return '';
+  let html = '<div class="checklist">';
+  block.items.forEach(item => {
+    const key  = block.id + '_' + item.id;
+    const done = !!dayLog.checked[key];
+    html += `<div class="check-item" id="ci_${key}">
+      <button class="check-box ${done?'done':''}" id="cb_${key}" onclick="toggleCheckItem('${block.id}','${item.id}')">${done?'✓':''}</button>
+      <div style="flex:1">
+        <div class="check-label ${done?'done':''}" id="cl_${key}">${item.emoji||''} ${item.label}</div>`;
+    if (item.hasRating) {
+      const r = dayLog.ratings[key] || 0;
+      html += `<div class="stars-row" id="stars_${key}">`;
+      for (let i = 1; i <= 5; i++) {
+        html += `<span class="star-tap ${i<=r?'lit':''}" onclick="setItemRating('${block.id}','${item.id}',${i})">★</span>`;
+      }
+      html += `<span style="font-size:11px;color:var(--soft);margin-left:6px" id="ratlbl_${key}">${['','Майже нічого','Трохи','Нормально','Добре','Все!'][r]||''}</span>`;
+      html += '</div>';
+    }
+    if (item.hasTime) {
+      const t = dayLog.times[item.id] || '';
+      html += `<div style="margin-top:5px;display:flex;align-items:center;gap:8px">
+        <span style="font-size:11px;color:var(--soft)">🕐 Час:</span>
+        <input type="time" value="${t}" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:7px;padding:4px 8px;color:var(--text);font-size:12px;outline:none"
+          onchange="dayLog.times['${item.id}']=this.value;saveDayLog()">
+      </div>`;
+    }
+    html += `<textarea class="assess-note" id="cin_${key}" placeholder="Нотатка..." rows="1"
+      style="margin-top:5px;display:${item.note!==undefined?'block':'none'}"
+      onchange="dayLog.notes['${key}']=this.value;saveDayLog()">${dayLog.notes[key]||''}</textarea>`;
+    html += '</div></div>';
+  });
+  html += '</div>';
+  return html;
+}
+
+function buildTimerHTML(blockId, minutes) {
+  const t = dayLog.timers[blockId] || {};
+  const elapsed = t.elapsed || 0;
+  const totalSec = minutes * 60;
+  const pct = Math.min(100, Math.round((elapsed / totalSec) * 100));
+  const m = Math.floor(elapsed/60), s = elapsed%60;
+  const display = m + ':' + String(s).padStart(2,'0');
+  return `<div class="block-timer" id="btimer_${blockId}">
+    <div class="block-timer-display" id="btd_${blockId}">${display}</div>
+    <div class="block-timer-bar-wrap">
+      <div class="block-timer-bar" id="btb_${blockId}" style="width:${pct}%"></div>
+    </div>
+    <button class="block-timer-btn" id="bts_${blockId}"
+      style="background:${t.running?'var(--danger)':'var(--grass)'};color:#fff"
+      onclick="toggleBlockTimer('${blockId}',${totalSec})">
+      ${t.running ? '⏸' : '▶'}
+    </button>
+  </div>`;
+}
+
+function buildGamesHTML(blockId) {
+  const selected = dayLog.games[blockId] || {};
+  const favs     = dayLog.gameFavs || {};
+  let html = '<div style="font-size:12px;font-weight:700;color:var(--sky);margin:10px 0 8px">🎮 Що зараз граємо (обери одне або кілька):</div>';
+  html += '<div class="games-grid">';
+  GAME_TYPES.forEach(g => {
+    const isSel = !!selected[g.id];
+    const isFav = (favs[g.id]||0) >= 3;
+    html += `<div class="game-chip ${isSel?'sel':''} ${isFav&&!isSel?'fav':''}" id="gchip_${blockId}_${g.id}"
+      onclick="toggleGame('${blockId}','${g.id}')">
+      <span>${g.emoji}</span>
+      <span>${isFav&&!isSel ? '★ ' : ''}${g.label}</span>
+    </div>`;
+  });
+  html += '</div>';
+  // Custom input
+  html += `<input class="input-field" id="gcustom_${blockId}" placeholder="Своя гра або активність..." value="${dayLog.custom[blockId]||''}"
+    oninput="dayLog.custom['${blockId}']=this.value;saveDayLog()" style="margin-top:4px">`;
+  return html;
+}
+
+function buildMealInlineHTML(blockId, mealType) {
+  const existing = dayLog.meals[mealType] || { items:[] };
+  const items = existing.items || [];
+  let html = `<div style="font-size:12px;font-weight:700;color:var(--sun);margin:10px 0 8px">🍽️ ${mealType} — що їв</div>`;
+
+  // Selected recipes list
+  html += `<div id="mealSelectedList_${blockId}">`;
+  items.forEach((item, i) => {
+    html += `<div class="meal-selected-card" id="msc_${blockId}_${i}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+        <div>
+          <div style="font-size:13px;font-weight:700;color:var(--text)">${item.name}</div>
+          ${item.ingredients ? `<div style="font-size:11px;color:var(--soft);margin-top:3px;line-height:1.5">🥕 ${item.ingredients}</div>` : ''}
+          ${item.time ? `<div style="font-size:11px;color:var(--sky);margin-top:2px">⏱ ${item.time} хв · ${item.portions||1} порц.</div>` : ''}
+          ${item.tower ? `<div style="font-size:11px;color:var(--grass);margin-top:2px">🏗️ ${item.tower}</div>` : ''}
+        </div>
+        <button onclick="removeMealItem('${blockId}','${mealType}',${i})"
+          style="border:none;background:none;color:var(--danger);cursor:pointer;font-size:16px;flex-shrink:0">✕</button>
+      </div>
+    </div>`;
+  });
+  html += '</div>';
+
+  // Search box
+  html += `<div class="recipe-search-box">
+    <input class="recipe-search-input" id="rs_${blockId}" 
+      placeholder="${items.length ? '+ Додати ще страву...' : 'Пошук рецепту або назва страви...'}"
+      oninput="searchRecipeInline('${blockId}','${mealType}',this.value)">
+    <div class="recipe-search-results" id="rsr_${blockId}"></div>
+  </div>`;
+  return html;
+}
+
+// ── ІНТЕРАКТИВНІ ФУНКЦІЇ ──────────────────────────
+function toggleFlowBlock(blockId) {
+  const body = document.getElementById('fbbody_' + blockId);
+  if (body) body.classList.toggle('open');
+}
+
+function toggleCheckItem(blockId, itemId) {
+  const key  = blockId + '_' + itemId;
+  dayLog.checked[key] = !dayLog.checked[key];
+  saveDayLog();
+  // Update UI
+  const cb = document.getElementById('cb_' + key);
+  const cl = document.getElementById('cl_' + key);
+  if (cb) { cb.className = 'check-box' + (dayLog.checked[key] ? ' done' : ''); cb.textContent = dayLog.checked[key] ? '✓' : ''; }
+  if (cl) cl.className = 'check-label' + (dayLog.checked[key] ? ' done' : '');
+  updateBlockCheck(blockId);
+  updateDayProgress();
+}
+
+function toggleBlockDone(blockId) {
+  const block  = DAY_FLOW_BLOCKS.find(b => b.id === blockId);
+  if (!block || !block.items) return;
+  const isDone = isBlockDone(block);
+  block.items.forEach(item => {
+    dayLog.checked[blockId + '_' + item.id] = !isDone;
+  });
+  saveDayLog();
+  updateBlockCheck(blockId);
+  updateDayProgress();
+}
+
+function updateBlockCheck(blockId) {
+  const block = DAY_FLOW_BLOCKS.find(b => b.id === blockId);
+  if (!block) return;
+  const isDone = isBlockDone(block);
+  const hasAny = hasBlockAny(block);
+  const el = document.getElementById('fbcheck_' + blockId);
+  if (!el) return;
+  el.className = 'flow-block-check' + (isDone ? ' done' : hasAny ? ' partial' : '');
+  el.textContent = isDone ? '✓' : hasAny ? '—' : '';
+}
+
+function isBlockDone(block) {
+  if (!block.items || !block.items.length) return false;
+  return block.items.every(item => !!dayLog.checked[block.id + '_' + item.id]);
+}
+function hasBlockAny(block) {
+  if (!block.items || !block.items.length) return false;
+  return block.items.some(item => !!dayLog.checked[block.id + '_' + item.id]);
+}
+
+function updateDayProgress() {
+  let total = 0, done = 0;
+  DAY_FLOW_BLOCKS.forEach(block => {
+    if (!block.items) return;
+    block.items.forEach(item => {
+      total++;
+      if (dayLog.checked[block.id + '_' + item.id]) done++;
+    });
+  });
+  const p = document.getElementById('todayProgress');
+  if (p) p.textContent = done + ' / ' + total;
+  const c = document.getElementById('progCircle');
+  if (c) c.style.strokeDashoffset = 163.4 * (1 - (total > 0 ? done/total : 0));
+}
+
+function setItemRating(blockId, itemId, rating) {
+  const key = blockId + '_' + itemId;
+  dayLog.ratings[key] = rating;
+  saveDayLog();
+  // Update stars
+  const starsEl = document.getElementById('stars_' + key);
+  if (starsEl) {
+    starsEl.querySelectorAll('.star-tap').forEach((s,i) => s.className = 'star-tap' + (i < rating ? ' lit' : ''));
+  }
+  const lbl = document.getElementById('ratlbl_' + key);
+  const labels = ['','Майже нічого','Трохи','Нормально','Добре','Все!'];
+  if (lbl) lbl.textContent = labels[rating] || '';
+  // Auto-check the item
+  toggleCheckItem(blockId, itemId);
+}
+
+// ── ІГРИ ─────────────────────────────────────────
+function toggleGame(blockId, gameId) {
+  if (!dayLog.games[blockId]) dayLog.games[blockId] = {};
+  dayLog.games[blockId][gameId] = !dayLog.games[blockId][gameId];
+  // Count favorites
+  if (!dayLog.gameFavs) dayLog.gameFavs = {};
+  if (dayLog.games[blockId][gameId]) {
+    dayLog.gameFavs[gameId] = (dayLog.gameFavs[gameId] || 0) + 1;
+  }
+  saveDayLog();
+  const chip = document.getElementById('gchip_' + blockId + '_' + gameId);
+  if (chip) chip.className = 'game-chip' + (dayLog.games[blockId][gameId] ? ' sel' : '');
+}
+
+// ── БЛОК-ТАЙМЕР ──────────────────────────────────
+const blockTimerIntervals = {};
+
+function toggleBlockTimer(blockId, totalSec) {
+  if (!dayLog.timers[blockId]) dayLog.timers[blockId] = {elapsed:0, running:false};
+  const t = dayLog.timers[blockId];
+  if (t.running) {
+    // Pause
+    clearInterval(blockTimerIntervals[blockId]);
+    delete blockTimerIntervals[blockId];
+    t.elapsed += Math.floor((Date.now() - t._start) / 1000);
+    t.running = false;
+    const btn = document.getElementById('bts_'+blockId);
+    if (btn) { btn.textContent = '▶'; btn.style.background = 'var(--grass)'; }
+  } else {
+    // Start
+    t._start = Date.now();
+    t.running = true;
+    const btn = document.getElementById('bts_'+blockId);
+    if (btn) { btn.textContent = '⏸'; btn.style.background = 'var(--danger)'; }
+    blockTimerIntervals[blockId] = setInterval(() => {
+      const elapsed = t.elapsed + Math.floor((Date.now() - t._start) / 1000);
+      const m = Math.floor(elapsed/60), s = elapsed%60;
+      const td = document.getElementById('btd_' + blockId);
+      const tb = document.getElementById('btb_' + blockId);
+      if (td) td.textContent = m + ':' + String(s).padStart(2,'0');
+      if (tb) tb.style.width = Math.min(100, (elapsed/totalSec)*100) + '%';
+    }, 1000);
+  }
+  saveDayLog();
+}
+
+// ── ПОШУК РЕЦЕПТІВ INLINE ────────────────────────
+let _allRecipes = [];
+
+function searchRecipeInline(blockId, mealType, query) {
+  const resultsEl = document.getElementById('rsr_' + blockId);
+  if (!resultsEl) return;
+  if (!query || query.length < 2) { resultsEl.innerHTML = ''; return; }
+
+  const q = query.toLowerCase();
+  const matches = _allRecipes.filter(r =>
+    r.name.toLowerCase().includes(q) ||
+    (r.ingredients||'').toLowerCase().includes(q) ||
+    (r.category||'').toLowerCase().includes(q)
+  ).slice(0, 8);
+
+  if (!matches.length) {
+    resultsEl.innerHTML = '<div class="recipe-result-item" onclick="selectRecipeInlineManual(\'' + blockId + '\',\'' + mealType + '\',\'' + query.replace(/'/g,'\\\'') + '\')">' +
+      '&#x2795; Записати вручну: <strong>' + query + '</strong></div>';
+    return;
+  }
+
+  resultsEl.innerHTML = matches.map(r => {
+    const idx = _allRecipes.indexOf(r);
+    return '<div class="recipe-result-item" onclick="selectRecipeInlineById(\'' + blockId + '\',\'' + mealType + '\',' + idx + ')">' +
+      '<div style="font-size:13px;font-weight:700">' + r.name +
+        '<span style="font-size:10px;color:var(--soft);margin-left:6px">' + (r.category||'') + '</span></div>' +
+      (r.ingredients ? '<div style="font-size:11px;color:var(--soft);margin-top:2px">&#x1F955; ' + (r.ingredients.slice(0,70)) + (r.ingredients.length>70?'...':'') + '</div>' : '') +
+      (r.time ? '<div style="font-size:10px;color:var(--sky);margin-top:1px">&#x23F1; ' + r.time + ' хв</div>' : '') +
+    '</div>';
+  }).join('');
+}
+
+function selectRecipeInlineById(blockId, mealType, recipeIdx) {
+  const r = _allRecipes[recipeIdx];
+  if (!r) return;
+  selectRecipeInline(blockId, mealType, r.id||r.name, r.name, r);
+}
+
+function selectRecipeInlineManual(blockId, mealType, name) {
+  selectRecipeInline(blockId, mealType, 'manual_'+Date.now(), name, null);
+}
+
+function selectRecipeInline(blockId, mealType, recipeId, recipeName, recipeData) {
+  if (!dayLog.meals[mealType]) dayLog.meals[mealType] = { items:[] };
+  if (!dayLog.meals[mealType].items) dayLog.meals[mealType].items = [];
+
+  // Avoid duplicate
+  if (dayLog.meals[mealType].items.some(i => i.id === recipeId)) {
+    const inp = document.getElementById('rs_'+blockId);
+    const rsr = document.getElementById('rsr_'+blockId);
+    if (inp) inp.value = '';
+    if (rsr) rsr.innerHTML = '';
+    toast('⚠ Ця страва вже додана','info', 2000);
+    return;
+  }
+
+  const item = {
+    id: recipeId,
+    name: recipeName,
+    ingredients: recipeData ? (recipeData.ingredients||'') : '',
+    time:        recipeData ? (recipeData.time||'')        : '',
+    portions:    recipeData ? (recipeData.portions||'')    : '',
+    tower:       recipeData ? (recipeData.tower||'')       : '',
+    steps:       recipeData ? (recipeData.steps||'')       : '',
+    addedAt: new Date().toISOString()
+  };
+  dayLog.meals[mealType].items.push(item);
+  saveDayLog();
+
+  // Clear search
+  const inp = document.getElementById('rs_'+blockId);
+  const rsr = document.getElementById('rsr_'+blockId);
+  if (inp) inp.value = '';
+  if (rsr) rsr.innerHTML = '';
+
+  // Re-render selected list
+  rerenderMealSelected(blockId, mealType);
+  toast('✓ ' + recipeName + ' додано до ' + mealType, 'ok');
+}
+
+function removeMealItem(blockId, mealType, idx) {
+  if (!dayLog.meals[mealType] || !dayLog.meals[mealType].items) return;
+  dayLog.meals[mealType].items.splice(idx, 1);
+  saveDayLog();
+  rerenderMealSelected(blockId, mealType);
+}
+
+function rerenderMealSelected(blockId, mealType) {
+  const listEl = document.getElementById('mealSelectedList_'+blockId);
+  if (!listEl) return;
+  const items = (dayLog.meals[mealType] && dayLog.meals[mealType].items) || [];
+  listEl.innerHTML = items.map((item, i) => `
+    <div class="meal-selected-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:700;color:var(--text)">${item.name}</div>
+          ${item.ingredients ? `<div style="font-size:11px;color:var(--soft);margin-top:3px;line-height:1.5">🥕 ${item.ingredients}</div>` : ''}
+          ${item.time ? `<div style="font-size:11px;color:var(--sky);margin-top:2px">⏱ ${item.time} хв${item.portions?' · '+item.portions+' порц.':''}</div>` : ''}
+          ${item.tower ? `<div style="font-size:11px;color:var(--grass);margin-top:2px">🏗️ ${item.tower}</div>` : ''}
+          ${item.steps ? `<div style="font-size:11px;color:var(--soft);margin-top:4px;line-height:1.4">${item.steps.slice(0,120)}${item.steps.length>120?'...':''}</div>` : ''}
+        </div>
+        <button onclick="removeMealItem('${blockId}','${mealType}',${i})"
+          style="border:none;background:none;color:var(--danger);cursor:pointer;font-size:18px;flex-shrink:0;padding:0">✕</button>
+      </div>
+    </div>`).join('');
+  // Update search placeholder
+  const inp = document.getElementById('rs_'+blockId);
+  if (inp) inp.placeholder = items.length ? '+ Додати ще страву...' : 'Пошук рецепту або назва страви...';
+}
+
+function clearMealLog(blockId, mealType) {
+  delete dayLog.meals[mealType];
+  saveDayLog();
+  rerenderMealSelected(blockId, mealType);
+}
+
+// ── ЗБЕРЕГТИ БЛОК В SHEETS ───────────────────────
+function saveBlockData(blockId) {
+  const block     = DAY_FLOW_BLOCKS.find(b => b.id === blockId);
+  const blockNote = dayLog.notes[blockId] || '';
+  const games     = dayLog.games[blockId] || {};
+  const meal      = block && block.mealType ? dayLog.meals[block.mealType] : null;
+  const items     = (block && block.items || []).map(item => {
+    const key = blockId + '_' + item.id;
+    return {
+      id    : item.id,
+      label : item.label,
+      done  : !!dayLog.checked[key],
+      rating: dayLog.ratings[key] || 0,
+      note  : dayLog.notes[key] || '',
+      time  : item.hasTime ? (dayLog.times[item.id]||'') : ''
+    };
+  });
+  const selectedGames = Object.entries(games).filter(([k,v])=>v).map(([k])=>k).join(',');
+
+  const payload = {
+    blockId, blockName: block ? block.name : blockId,
+    week: state.currentWeek, day: state.currentDay,
+    date: new Date().toISOString().slice(0,10),
+    items, games: selectedGames, customGame: dayLog.custom[blockId]||'',
+    meal: meal ? meal.recipeName : '',
+    note: blockNote,
+    childName: state.childName,
+    timestamp: new Date().toISOString()
+  };
+
+  const tid = toast('Зберігаємо ' + (block?block.name:'блок') + '...', 'loading');
+  try {
+    google.script.run
+      .withSuccessHandler(()=>{ dismissToast(tid); toast('✓ ' + (block?block.name:'Блок') + ' збережено!', 'ok'); })
+      .withFailureHandler(e=>{ dismissToast(tid); toast('✗ ' + e.message, 'err'); })
+      .saveDayBlock(payload);
+  } catch(e) { dismissToast(tid); toast('✗ Apps Script недоступний', 'err'); }
+}
+
+// ── ПЕРЕМИКАЧ ВИДІВ ───────────────────────────────
+function switchDayView(view) {
+  ['flow','exercises','selector'].forEach(v => {
+    const el = document.getElementById('view-' + v);
+    if (el) el.style.display = v === view ? '' : 'none';
+  });
+  ['tabDayFlow','tabDayEx','tabDaySel'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('active');
+  });
+  const map = {flow:'tabDayFlow', exercises:'tabDayEx', selector:'tabDaySel'};
+  const activeTab = document.getElementById(map[view]);
+  if (activeTab) activeTab.classList.add('active');
+}
+
+const MEAL_PLAN = [
+  {id:'breakfast',emoji:'🌅',name:'Сніданок',time:'8:00–8:30',
+   trigger:'Готуйте поки дитина на зарядці (5 хв)',
+   montessori:'🏗️ Заважає кашу або кладе шматок фрукту',
+   options:[
+     {name:'Вівсянка з фруктом',ing:'Пластівці + молоко/вода + банан або груша (квітень ✓)',prep:'7 хв',tower:'заважає кашу',good:'Швидко ✓'},
+     {name:'Омлет на пару + кабачок',ing:'Яйце + тертий кабачок, на пару',prep:'10 хв',tower:'стукає яйце',good:'Овочі ✓'},
+     {name:'Ряжанка + хліб + фрукт',ing:'Ряжанка кімн.t° + цільнозерновий хліб + фрукт',prep:'3 хв',tower:'кладе фрукт',good:'Любить ✓'},
+     {name:'Сирники запечені (без цукру)',ing:'Сир 200г + яйце + 2 ст.л. борошна + банан',prep:'25 хв',tower:'заважає тісто',good:'Готувати ввечері'}
+   ]},
+  {id:'lunch',emoji:'☀️',name:'Обід',time:'12:00–12:45',
+   trigger:'Ставте варитися під час Блоку 1 вправ (9:30–11:00)',
+   montessori:'🏗️ Миє морквину або кабачок до початку варіння',
+   options:[
+     {name:'Суп-пюре курячий',ing:'Курка + морква + картопля + кабачок → пюре',prep:'25 хв',tower:'миє морквину',good:"М'ясо+овочі ✓"},
+     {name:'Курячі кульки на пару',ing:'Фарш курки + морква тертa + яйце',prep:'25 хв',tower:'ліпить кульки',good:"М'ясо їсть ✓"},
+     {name:'Індичка тушкована',ing:'Філе індички + морква + вода, тушкувати 25 хв',prep:'30 хв',tower:'миє моркву',good:"М'яке ✓"},
+     {name:"Картопля-пюре + м'ясо",ing:"Картопля + масло + бульйон + відварне м'ясо",prep:'20 хв',tower:'',good:'Якщо є залишки ✓'}
+   ]},
+  {id:'snack',emoji:'🍎',name:'Полуденок',time:'15:30–16:00',
+   trigger:'Готуйте поки дитина в самостійній грі (10–15 хв)',
+   montessori:'🏗️ Кидає шматки фруктів у блендер або миє огірок',
+   options:[
+     {name:'Свіжий фрукт / ягоди',ing:'Квітень: полуниця, банан, груша, яблуко',prep:'2 хв',tower:'тримає і гризе',good:'Фрукти ✓'},
+     {name:'Йогурт + фрукт',ing:'Несолодкий йогурт/ряжанка + шматочки фруктів',prep:'3 хв',tower:'кладе шматочки',good:'Любить ✓'},
+     {name:'Смузі',ing:'Банан + ряжанка + кефір + за бажанням ягоди',prep:'5 хв',tower:'кидає в блендер',good:"Сам п'є ✓"},
+     {name:'Овочеві стіки',ing:'Морква або огірок очищений, нарізати паличками',prep:'3 хв',tower:'миє огірок',good:'Овочі ✓'}
+   ]},
+  {id:'dinner',emoji:'🌙',name:'Вечеря',time:'18:30–19:30',
+   trigger:'Легка і швидка — 2–5 хв або залишки обіду',
+   montessori:'',
+   options:[
+     {name:'Ряжанка + хліб',ing:'Ряжанка кімн.t° + цільнозерновий хліб',prep:'2 хв',tower:'',good:'Легко ✓'},
+     {name:'Йогурт + банан',ing:'Несолодкий йогурт + банан шматочками',prep:'2 хв',tower:'',good:'Швидко ✓'},
+     {name:'Залишки обіду',ing:'Підігріти суп або пюре з обіду',prep:'5 хв',tower:'',good:'Зручно ✓'},
+     {name:'Кабачкові оладки запечені',ing:'Кабачок тертий + яйце + 1 ст.л. борошна, 180° 20 хв',prep:'25 хв',tower:'заважає тісто',good:'Якщо є час'}
+   ]}
+];
+
+function buildMealCards() {
+  const c=document.getElementById('mealCards'); if(!c) return;
+  MEAL_PLAN.forEach(meal=>{
+    const opts=meal.options.map(o=>`
+      <div class="option-card" style="margin-bottom:8px">
+        <div class="option-name">${o.name}</div>
+        <div class="option-ing">${o.ing}</div>
+        <div class="option-prep">
+          <span class="prep-badge prep-time">⏱ ${o.prep}</span>
+          ${o.tower?`<span class="prep-badge prep-tower">🏗️ ${o.tower}</span>`:''}
+          ${o.good?`<span class="prep-badge prep-good">✓ ${o.good}</span>`:''}
+        </div>
+      </div>`).join('');
+    const card=document.createElement('div'); card.className='meal-card';
+    card.innerHTML=`
+      <div class="meal-header" onclick="toggleMeal('${meal.id}')">
+        <div class="meal-emoji">${meal.emoji}</div>
+        <div style="flex:1">
+          <div style="font-family:'Unbounded',sans-serif;font-size:12px;font-weight:600;color:var(--text)">${meal.name}</div>
+          <div class="meal-time">${meal.time}</div>
+        </div>
+        <div style="font-size:20px">›</div>
+      </div>
+      <div class="meal-body" id="mealbody_${meal.id}">
+        ${meal.trigger?`<div class="meal-trigger-bar"><div style="font-size:18px">⏰</div><div><div style="font-size:12px;font-weight:700;color:var(--sun);margin-bottom:3px">Тригер</div><div style="font-size:12px;color:var(--soft)">${meal.trigger}</div></div></div>`:''}
+        ${meal.montessori?`<div class="tip-box" style="margin-bottom:12px">${meal.montessori}</div>`:''}
+        ${opts}
+      </div>`;
+    c.appendChild(card);
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  РЕЦЕПТИ — СИНХРОНІЗАЦІЯ З ЦЕНТРАЛЬНОЮ БАЗОЮ
+// ═══════════════════════════════════════════════
+function getHubUrl() {
+  try { return localStorage.getItem('hubUrl') || ''; } catch(e) { return ''; }
+}
+
+function saveHubUrl() {
+  const url = (document.getElementById('hubUrl')||{}).value||'';
+  try { localStorage.setItem('hubUrl', url); } catch(e){}
+  showStatus('testStatus', url ? '✓ URL збережено' : '✓ Очищено', 'ok');
+}
+
+function loadSettingsUI() {
+  const cn=document.getElementById('childName'); if(cn) cn.value=state.childName;
+  const cb=document.getElementById('childBirth'); if(cb) cb.value=state.childBirth;
+  const cc=document.getElementById('childCity'); if(cc) cc.value=childProfile.city||'';
+  const ce=document.getElementById('childEmoji'); if(ce) ce.value=childProfile.emoji||'🦁';
+  const cm=document.getElementById('currentMonth'); if(cm) cm.value=state.currentMonth||1;
+  const ca=document.getElementById('allergens'); if(ca) ca.value=state.allergens||'';
+  const hu=document.getElementById('hubUrl'); if(hu) hu.value=getHubUrl();
+  updateHeroAge();
+  // Автозаповнення віку в оцінці
+  const age=calcAgeMonths();
+  const aa=document.getElementById('assessAge'); if(aa&&!aa.value&&age>0) aa.value=age;
+  renderProfileCard();
+  renderAgeStage();
+}
+
+function syncFromHub() {
+  const hubUrl = getHubUrl();
+  if (!hubUrl) {
+    showStatus('syncStatus','⚠ Вкажіть URL центральної бази в Налаштуваннях','err');
+    return;
+  }
+  showStatus('syncStatus','⏳ Синхронізація з центральною базою...','');
+  try {
+    const _syncTid = toast('Синхронізація рецептів...','loading');
+    google.script.run
+      .withSuccessHandler(r => {
+        dismissToast(_syncTid);
+        if (r.status==='ok') {
+          toast('✓ '+r.message,'ok');
+          showStatus('syncStatus','✓ '+r.message,'ok');
+          loadRecipes();
+        } else {
+          showStatus('syncStatus','✗ '+r.message,'err');
+        }
+      })
+      .withFailureHandler(e => showStatus('syncStatus','✗ '+e.message,'err'))
+      .syncRecipesFromHub(hubUrl);
+  } catch(e) { showStatus('syncStatus','✗ Помилка','err'); }
+}
+
+function voteForRecipe(recipeId, rating, btn) {
+  const hubUrl = getHubUrl();
+  // Візуально відмічаємо
+  if (btn) {
+    btn.textContent = '⭐ Голос надіслано!';
+    btn.disabled = true;
+    btn.style.background = 'var(--sun)';
+    btn.style.color = 'var(--deep)';
+  }
+  // Зберігаємо локально що проголосували
+  try {
+    const voted = JSON.parse(localStorage.getItem('votedRecipes')||'{}');
+    voted[recipeId] = { rating, time: new Date().toISOString() };
+    localStorage.setItem('votedRecipes', JSON.stringify(voted));
+  } catch(e){}
+
+  try {
+    google.script.run
+      .withSuccessHandler(r => { if(!r||r.status!=='ok') console.log('Vote error:', r); })
+      .withFailureHandler(e => console.log('Vote failure:', e))
+      .voteForRecipe(recipeId, rating, hubUrl);
+  } catch(e){}
+}
+
+function renderRecipes(recipes) {
+  const c=document.getElementById('recipeList'); if(!c) return;
+  if(!recipes||!recipes.length){
+    c.innerHTML='<div class="card-text">Рецептів ще немає. Натисніть "🌐 Синхронізувати з базою" або додайте свій.</div>';
+    return;
+  }
+  // Сортування: спочатку з найвищим рейтингом
+  const voted = (() => { try { return JSON.parse(localStorage.getItem('votedRecipes')||'{}'); } catch(e){ return {}; } })();
+  const sorted = [...recipes].sort((a,b)=>((b.rating||b.votes||0)-(a.rating||a.votes||0)));
+
+  c.innerHTML = sorted.map(r => {
+    const alarmAllergen = state.allergens && r.allergens &&
+      state.allergens.split(',').some(al => r.allergens.toLowerCase().includes(al.trim().toLowerCase()));
+    const alreadyVoted = !!voted[r.id||r.name];
+    const ratingDisp   = r.avgRating ? `⭐ ${r.avgRating} (${r.votes||0} гол.)` : '';
+    return `
+    <div class="option-card" style="margin-bottom:10px${alarmAllergen?';border-color:rgba(255,107,107,.4)':''}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+        <div class="option-name">${r.name} <span style="font-size:11px;color:var(--soft)">(${r.category||''})</span></div>
+        ${ratingDisp?`<span style="font-size:11px;color:var(--sun);white-space:nowrap">${ratingDisp}</span>`:''}
+      </div>
+      ${alarmAllergen?`<div style="font-size:11px;color:var(--danger);margin:3px 0">⚠ Містить алерген: ${r.allergens}</div>`:''}
+      ${r.allergens&&!alarmAllergen?`<div style="font-size:11px;color:var(--soft)">Алергени: ${r.allergens}</div>`:''}
+      ${r.ingredients?`<div class="option-ing">🥕 ${r.ingredients}</div>`:''}
+      <div class="option-prep">
+        ${r.time?`<span class="prep-badge prep-time">⏱ ${r.time} хв</span>`:''}
+        ${r.portions?`<span class="prep-badge prep-good">👨‍👩‍👦 ${r.portions} порц.</span>`:''}
+        ${r.tower?`<span class="prep-badge prep-tower">🏗️ ${r.tower}</span>`:''}
+        ${r.season?`<span class="prep-badge" style="background:rgba(112,201,71,.12);color:var(--grass)">🌿 ${r.season}</span>`:''}
+      </div>
+      ${r.steps?`<div style="font-size:12px;color:var(--soft);margin-top:6px;line-height:1.5">${r.steps.replace(/\n/g,'<br>')}</div>`:''}
+      ${r.notes?`<div style="font-size:11px;color:var(--sun);margin-top:5px">📌 ${r.notes}</div>`:''}
+      <div style="margin-top:8px">
+        ${alreadyVoted
+          ? `<span style="font-size:11px;color:var(--sun)">⭐ Ви вже голосували</span>`
+          : `<button class="btn" style="padding:6px 14px;font-size:11px;background:rgba(255,183,3,.15);color:var(--sun);border:1px solid rgba(255,183,3,.3)" onclick="voteForRecipe('${r.id||r.name}',5,this)">⭐ Корисний рецепт!</button>`
+        }
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════
+//  АНТРОПОМЕТРІЯ
+// ═══════════════════════════════════════════════
+function saveMeasurement() {
+  const height = (document.getElementById('measHeight')||{}).value||'';
+  const weight = (document.getElementById('measWeight')||{}).value||'';
+  const head   = (document.getElementById('measHead')||{}).value||'';
+  const note   = (document.getElementById('measNote')||{}).value||'';
+  if (!height && !weight) { showStatus('measStatus','⚠ Вкажіть хоча б ріст або вагу','err'); return; }
+  const age = calcAgeMonths();
+  const payload = {
+    height, weight, head, note, ageMonths: age,
+    childName: state.childName, timestamp: new Date().toISOString()
+  };
+  const tid = toast('Зберігаємо вимірювання...','loading');
+  try {
+    google.script.run
+      .withSuccessHandler(()=>{ dismissToast(tid); toast('📏 Вимірювання збережено!','ok'); showStatus('measStatus','✓ Збережено','ok'); })
+      .withFailureHandler(e=>{ dismissToast(tid); toast('✗ '+e.message,'err'); })
+      .saveMeasurement(payload);
+  } catch(e) { dismissToast(tid); toast('✗ Помилка','err'); }
+}
+
+// ═══════════════════════════════════════════════
+//  АНТРОПОМЕТРІЯ — ІСТОРІЯ
+// ═══════════════════════════════════════════════
+function loadMeasHistory() {
+  const c = document.getElementById('measHistory');
+  if (!c) return;
+  c.innerHTML = '<div class="card-text" style="text-align:center">⏳ Завантаження...</div>';
+  try {
+    google.script.run
+      .withSuccessHandler(function(rows) {
+        if (!rows || !rows.length) {
+          c.innerHTML = '<div class="card-text">Вимірювань ще немає.</div>';
+          return;
+        }
+        c.innerHTML = rows.slice(0,10).map(r => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05)">
+            <div>
+              <div style="font-size:12px;font-weight:700;color:var(--text)">${r.date || ''}</div>
+              <div style="font-size:11px;color:var(--soft)">${r.age ? r.age+' міс.' : ''}</div>
+            </div>
+            <div style="text-align:right;font-size:13px;color:var(--sky)">
+              ${r.height ? '📏 '+r.height+' см' : ''}
+              ${r.weight ? ' · ⚖️ '+r.weight+' кг' : ''}
+            </div>
+          </div>`).join('');
+      })
+      .withFailureHandler(function() { c.innerHTML = '<div class="card-text">Недоступно.</div>'; })
+      .getMeasurements();
+  } catch(e) { c.innerHTML = '<div class="card-text">Apps Script недоступний.</div>'; }
+}
+
+// ═══════════════════════════════════════════════
+//  ВІКОВІ ЕТАПИ — ПРИКОРМ І КОНТЕНТ
+// ═══════════════════════════════════════════════
+const AGE_STAGES = [
+  { from:0, to:3, label:"0–3 місяці", emoji:"🍼",
+    feeding:"Виключно грудне молоко або суміш. Жодного прикорму.",
+    activities:["Спостереження за обличчям","Відслідковування предметів","Гуління","Утримання голови"],
+    monitor:["Набір ваги","Кількість годувань","Рефлекси","Зір і слух"],
+    milestones:["Посмішка у відповідь (6 тиж)","Утримує голову (3 міс)","Стежить за предметом"]
+  },
+  { from:4, to:5, label:"4–5 місяців", emoji:"🌱",
+    feeding:"Ще рано для прикорму. Тільки молоко/суміш. Починаємо сидіти з підтримкою.",
+    activities:["Брязкальця","Дзеркало","Пісні і розмови","Тактильні іграшки"],
+    monitor:["Перевертання","Хапання іграшок","Реакція на звуки"],
+    milestones:["Перевертається (4–5 міс)","Хапає іграшки","Сміється вголос"]
+  },
+  { from:6, to:8, label:"6–8 місяців", emoji:"🥕",
+    feeding:"ПОЧАТОК ПРИКОРМУ (6 міс). Овочеве пюре (кабачок, броколі, морква) — 1 новий продукт кожні 3 дні. Безглютенові каші (гречка, рис) на воді. НЕ давати: мед, цільне молоко, сіль, цукор.",
+    activities:["Сидіння з підтримкою","Брязкальця","Пісні з жестами","Сенсорні іграшки"],
+    monitor:["Поява зубів","Реакція на ім'я","Страх незнайомих"],
+    milestones:["Сидить без підтримки (7–8 міс)","Лепет","Передає іграшку"]
+  },
+  { from:9, to:11, label:"9–11 місяців", emoji:"🥩",
+    feeding:"М'ясо: індичка, кролик, курка. Риба: хек, тріска (1–2 рази/тиж). Жовток яйця. Хліб, сухарики. Порція: 180–200 мл.",
+    activities:["Повзання","Хованки","Кубики","Сортери","Музика"],
+    monitor:["Повзання","Пінцетний захват","Лепет зі змістом"],
+    milestones:["Встає тримаючись","Пінцетний захват","Мама/тато зі змістом"]
+  },
+  { from:12, to:17, label:"12–17 місяців", emoji:"🚶",
+    feeding:"Всі овочі і фрукти. М'ясо і риба шматочками. Кисломолочні. Яйце повністю. 4–5 прийомів/день. Без солі, без цукру. Не мед (до 2 р.), не ковбаси.",
+    activities:["Ходьба","Кидання м'яча","Рольові ігри","Пісні з жестами","Книжки"],
+    monitor:["Ходьба","Словник 10+ слів до 16 міс","Вказування пальцем","Зоровий контакт"],
+    milestones:["Перший крок (9–15 міс)","10+ слів","Вказує на предмети","Виконує прохання"]
+  },
+  { from:18, to:23, label:"18–23 місяці", emoji:"🗣️",
+    feeding:"Фаза перебірливості — НОРМА. Не примушуй. Пропонуй нові продукти поруч з улюбленими. Вежа Монтессорі = залучення до приготування їжі.",
+    activities:["Конструктор","Сортер","Рольові ігри","Малювання","Пісні"],
+    monitor:["50+ слів до 24 міс","Фрази з 2 слів","Рішучість","Сором'язливість"],
+    milestones:["Фрази з 2 слів","Бігає","Стрибає","Сам їсть ложкою"]
+  },
+  { from:24, to:35, label:"2–3 роки", emoji:"🎨",
+    feeding:"Повний раціон дорослого (без гострого). Різноманіття. Хай сам вибирає між 2 варіантами. Молочне: 300–400 мл/день. 5 разів на день.",
+    activities:["Смуга перешкод","Рольові ігри","Пазли","Ліплення","Малювання","Спорт"],
+    monitor:["200+ слів","Фрази 3+ слів","Горщик до 3 р. — норма","Соціальні ігри з дітьми"],
+    milestones:["Фрази 3–4 слова","Стрибає на 2 ногах","Малює кола","Рольова гра"]
+  },
+  { from:36, to:60, label:"3–5 років", emoji:"🏃",
+    feeding:"Повноцінний стіл. Залучай до приготування. Обговорюй смаки, текстури, кольори.",
+    activities:["Спорт","Командні ігри","Конструктор","Читання","Малювання","Музика"],
+    monitor:["Мова (речення)","Соціалізація","Дрібна моторика","Читання букв"],
+    milestones:["Їздить на велосипеді","Малює людину","Рахує до 10","Знає кольори і форми"]
+  }
+];
+
+function renderAgeStage() {
+  const age = calcAgeMonths();
+  const el  = document.getElementById('ageStageContent');
+  if (!el) return;
+  if (!age) { el.innerHTML = '<div class="card-text">Вкажіть дату народження вище.</div>'; return; }
+  const stage = AGE_STAGES.find(s => age >= s.from && age <= s.to)
+              || AGE_STAGES[AGE_STAGES.length-1];
+
+  el.innerHTML = `
+    <div style="font-size:14px;font-weight:700;color:var(--sun);margin-bottom:8px">
+      ${stage.emoji} ${stage.label} (зараз ${age} міс.)
+    </div>
+    <div style="font-size:12px;font-weight:700;color:var(--grass);margin-bottom:6px">🍽️ Харчування</div>
+    <div class="card-text" style="margin-bottom:12px;white-space:pre-line">${stage.feeding}</div>
+    <div style="font-size:12px;font-weight:700;color:var(--sky);margin-bottom:6px">🎮 Активності для цього віку</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+      ${stage.activities.map(a=>`<span style="background:rgba(33,158,188,.12);color:var(--sky);padding:4px 10px;border-radius:50px;font-size:11px;font-weight:700">${a}</span>`).join('')}
+    </div>
+    <div style="font-size:12px;font-weight:700;color:var(--sun);margin-bottom:6px">🔍 Що моніторити</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+      ${stage.monitor.map(m=>`<span style="background:rgba(255,183,3,.1);color:var(--sun);padding:4px 10px;border-radius:50px;font-size:11px;font-weight:700">${m}</span>`).join('')}
+    </div>
+    <div style="font-size:12px;font-weight:700;color:var(--grass);margin-bottom:6px">✓ Типові навички цього етапу</div>
+    ${stage.milestones.map(m=>`<div style="font-size:12px;color:var(--soft);padding:3px 0">→ ${m}</div>`).join('')}`;
+}
+
+// ═══════════════════════════════════════════════
+//  АПТЕЧКА
+// ═══════════════════════════════════════════════
+let pharmacyCache = [];
+
+function loadPharmacy() {
+  const c = document.getElementById('pharmacyList');
+  if (!c) return;
+  c.innerHTML = '<div class="card"><div class="card-text" style="text-align:center">⏳</div></div>';
+  try {
+    google.script.run
+      .withSuccessHandler(renderPharmacy)
+      .withFailureHandler(() => { c.innerHTML = '<div class="card"><div class="card-text">Недоступно.</div></div>'; })
+      .getMedicines();
+  } catch(e) { c.innerHTML = '<div class="card"><div class="card-text">Apps Script недоступний.</div></div>'; }
+}
+
+function renderPharmacy(meds) {
+  pharmacyCache = meds || [];
+  const c = document.getElementById('pharmacyList');
+  if (!c) return;
+  if (!meds || !meds.length) {
+    c.innerHTML = '<div class="card"><div class="card-text">Аптечка порожня. Додайте перші ліки.</div></div>';
+    return;
+  }
+  c.innerHTML = meds.map((m, i) => {
+    const qty   = parseFloat(m.qty) || 0;
+    const dose  = parseFloat(m.dosePerUse) || 1;
+    const doses = dose > 0 ? Math.floor(qty / dose) : 0;
+    const lvl   = doses <= 0 ? 'low' : doses <= 3 ? 'warn' : 'ok';
+    const icon  = { Сироп:'🍶', Таблетки:'💊', Краплі:'💧', Мазь:'🧴', Свічки:'🕯️', Порошок:'🧂' }[m.form] || '💊';
+    const expiry = m.expiry ? ' · до ' + m.expiry : '';
+    const warn  = doses <= 0 ? '⚠ Закінчилось!' : doses <= 3 ? `⚠ Залишилось ${doses} доз` : `${doses} доз залишилось`;
+    return `<div class="med-card ${lvl}" id="medcard_${i}">
+      <div class="med-icon">${icon}</div>
+      <div class="med-info">
+        <div class="med-name">${m.name}</div>
+        <div class="med-meta">${m.form}${expiry} · Доза: ${m.dosePerUse || '?'}</div>
+        <div class="med-meta" style="margin-top:2px">${m.note || ''}</div>
+        <div style="margin-top:6px">
+          <span class="med-qty ${lvl}">${qty}</span>
+          <span style="font-size:11px;color:var(--soft)"> в наявності</span>
+        </div>
+        <div style="font-size:11px;color:${lvl==='low'?'var(--danger)':lvl==='warn'?'var(--sun)':'var(--grass)'};margin-top:3px">${warn}</div>
+      </div>
+      <div class="med-actions">
+        <button class="med-use-btn" onclick="useMedicineOnce(${i},'${m.name.replace(/'/g,"\'")}',${dose})">
+          💊 Прийом
+        </button>
+        <button class="med-use-btn" style="background:rgba(255,107,107,.15);color:var(--danger)" onclick="deleteMedicine(${i},'${m.name.replace(/'/g,"\'")}')">
+          🗑
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+  renderTodayMedLog();
+}
+
+function addMedicine() {
+  const name   = (document.getElementById('medName')||{}).value || '';
+  const form   = (document.getElementById('medForm')||{}).value || '';
+  const qty    = (document.getElementById('medQty')||{}).value  || '';
+  const dose   = (document.getElementById('medDose')||{}).value  || '';
+  const expiry = (document.getElementById('medExpiry')||{}).value || '';
+  const note   = (document.getElementById('medNote')||{}).value  || '';
+  if (!name) { showStatus('medAddStatus','⚠ Введіть назву','err'); return; }
+  if (!qty)  { showStatus('medAddStatus','⚠ Вкажіть кількість','err'); return; }
+  const tid = toast('Додаємо в аптечку...','loading');
+  try {
+    google.script.run
+      .withSuccessHandler(() => {
+        dismissToast(tid); toast('✓ ' + name + ' додано!','ok');
+        showStatus('medAddStatus','✓ Додано','ok');
+        ['medName','medQty','medDose','medExpiry','medNote'].forEach(id => {
+          const el = document.getElementById(id); if (el) el.value = '';
+        });
+        loadPharmacy();
+      })
+      .withFailureHandler(e => { dismissToast(tid); toast('✗ '+e.message,'err'); })
+      .addMedicine({ name, form, qty:parseFloat(qty), dosePerUse:dose, expiry, note,
+        childName:state.childName, timestamp:new Date().toISOString() });
+  } catch(e) { dismissToast(tid); toast('✗ Помилка','err'); }
+}
+
+function useMedicineOnce(idx, name, dose) {
+  const med = pharmacyCache[idx];
+  if (!med) return;
+  const tid = toast('Записуємо прийом...','loading');
+  const payload = {
+    name, dose, form: med.form || '',
+    childName: state.childName, timestamp: new Date().toISOString()
+  };
+  try {
+    google.script.run
+      .withSuccessHandler(r => {
+        dismissToast(tid);
+        if (r.newQty !== undefined) {
+          toast('✓ Прийом записано. Залишок: ' + r.newQty,'ok');
+          if (r.newQty <= dose * 2) toast('⚠ Ліки закінчуються!','err', 5000);
+        } else {
+          toast('✓ Прийом записано','ok');
+        }
+        loadPharmacy();
+      })
+      .withFailureHandler(e => { dismissToast(tid); toast('✗ '+e.message,'err'); })
+      .useMedicine(payload);
+  } catch(e) { dismissToast(tid); }
+}
+
+function deleteMedicine(idx, name) {
+  if (!confirm('Видалити ' + name + ' з аптечки?')) return;
+  const tid = toast('Видалення...','loading');
+  try {
+    google.script.run
+      .withSuccessHandler(() => { dismissToast(tid); toast('✓ Видалено','ok'); loadPharmacy(); })
+      .withFailureHandler(e => { dismissToast(tid); toast('✗ '+e.message,'err'); })
+      .deleteMedicine(name);
+  } catch(e) { dismissToast(tid); }
+}
+
+function saveDoctorNote() {
+  const text = (document.getElementById('doctorPrescription')||{}).value || '';
+  if (!text) { showStatus('doctorNoteStatus','⚠ Введіть призначення','err'); return; }
+  const tid = toast('Зберігаємо призначення...','loading');
+  try {
+    google.script.run
+      .withSuccessHandler(() => { dismissToast(tid); toast('✓ Призначення збережено','ok'); showStatus('doctorNoteStatus','✓ Збережено','ok'); })
+      .withFailureHandler(e => { dismissToast(tid); toast('✗ '+e.message,'err'); })
+      .saveDoctorNote({ text, childName:state.childName, timestamp:new Date().toISOString() });
+  } catch(e) { dismissToast(tid); }
+}
+
+function renderTodayMedLog() {
+  const today = new Date().toISOString().slice(0,10);
+  const logs = JSON.parse(localStorage.getItem('medLog_'+today)||'[]');
+  const c = document.getElementById('medTodayLog'); if (!c) return;
+  if (!logs.length) {
+    c.innerHTML = '<div class="card"><div class="card-text">Ліки ще не приймалися сьогодні.</div></div>';
+    return;
+  }
+  c.innerHTML = '<div class="card">' + logs.map(l =>
+    `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05)">
+      <div><span style="font-size:13px;font-weight:700;color:var(--text)">💊 ${l.name}</span>
+        <span style="font-size:11px;color:var(--soft);margin-left:8px">${l.dose}</span></div>
+      <span style="font-size:11px;color:var(--soft)">${l.time}</span>
+    </div>`
+  ).join('') + '</div>';
+}
+
+// Зберігаємо локальний лог прийому для відображення сьогодні
+function logMedLocally(name, dose) {
+  const today = new Date().toISOString().slice(0,10);
+  const key   = 'medLog_' + today;
+  const logs  = JSON.parse(localStorage.getItem(key)||'[]');
+  logs.push({ name, dose, time: new Date().toLocaleTimeString('uk',{hour:'2-digit',minute:'2-digit'}) });
+  localStorage.setItem(key, JSON.stringify(logs));
+  renderTodayMedLog();
+}
+
+// ═══════════════════════════════════════════════
+//  DRAG AND DROP — розпорядок дня
+// ═══════════════════════════════════════════════
+let _dragSrc = null;
+
+function enableDragDrop(container) {
+  if (!container) return;
+  const cards = container.querySelectorAll('.flow-block');
+
+  cards.forEach(card => {
+    card.setAttribute('draggable', 'false');
+    const handle = card.querySelector('.drag-handle');
+    if (!handle) return;
+
+    // ── MOUSE / DESKTOP ─────────────────────────────────────────
+    handle.addEventListener('mousedown', () => card.setAttribute('draggable', 'true'));
+    card.addEventListener('dragend', () => card.setAttribute('draggable', 'false'));
+
+    card.addEventListener('dragstart', e => {
+      _dragSrc = card;
+      card.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    card.addEventListener('dragend', () => {
+      card.classList.remove('dragging');
+      container.querySelectorAll('.flow-block').forEach(c => c.classList.remove('drag-over'));
+      saveDragOrder();
+    });
+    card.addEventListener('dragover', e => {
+      e.preventDefault();
+      if (_dragSrc && _dragSrc !== card) {
+        container.querySelectorAll('.flow-block').forEach(c => c.classList.remove('drag-over'));
+        card.classList.add('drag-over');
+      }
+    });
+    card.addEventListener('drop', e => {
+      e.preventDefault();
+      if (_dragSrc && _dragSrc !== card) {
+        const allCards = [...container.querySelectorAll('.flow-block')];
+        const srcIdx   = allCards.indexOf(_dragSrc);
+        const tgtIdx   = allCards.indexOf(card);
+        if (srcIdx < tgtIdx) { card.after(_dragSrc); } else { card.before(_dragSrc); }
+        card.classList.remove('drag-over');
+      }
+    });
+
+    // ── TOUCH / MOBILE ───────────────────────────────────────────
+    handle.addEventListener('touchstart', e => {
+      e.stopPropagation(); // не дати скролу перехопити
+      _dragSrc = card;
+      card.classList.add('dragging');
+
+      // Запам'ятовуємо висоту картки для placeholder
+      const rect  = card.getBoundingClientRect();
+      const touch = e.touches[0];
+      handle._touchOffsetY = touch.clientY - rect.top;
+    }, { passive: false });
+
+    handle.addEventListener('touchmove', e => {
+      if (!_dragSrc) return;
+      e.preventDefault(); // блокуємо скрол поки тягнемо
+
+      const touch    = e.touches[0];
+      const underEl  = document.elementFromPoint(touch.clientX, touch.clientY);
+      const target   = underEl && underEl.closest('.flow-block');
+
+      container.querySelectorAll('.flow-block').forEach(c => c.classList.remove('drag-over'));
+      if (target && target !== _dragSrc) {
+        target.classList.add('drag-over');
+      }
+    }, { passive: false });
+
+    handle.addEventListener('touchend', e => {
+      if (!_dragSrc) return;
+
+      const touch   = e.changedTouches[0];
+      const underEl = document.elementFromPoint(touch.clientX, touch.clientY);
+      const target  = underEl && underEl.closest('.flow-block');
+
+      if (target && target !== _dragSrc) {
+        const allCards = [...container.querySelectorAll('.flow-block')];
+        const srcIdx   = allCards.indexOf(_dragSrc);
+        const tgtIdx   = allCards.indexOf(target);
+        if (srcIdx < tgtIdx) { target.after(_dragSrc); } else { target.before(_dragSrc); }
+      }
+
+      _dragSrc.classList.remove('dragging');
+      container.querySelectorAll('.flow-block').forEach(c => c.classList.remove('drag-over'));
+      _dragSrc = null;
+      saveDragOrder();
+    });
+  });
+}
+
+function saveDragOrder() {
+  const container = document.getElementById('dayFlowList');
+  if (!container) return;
+  const cards = [...container.querySelectorAll('.flow-block')];
+  const orderMap = {};
+  cards.forEach((card, i) => {
+    const id = card.id.replace('fb_','');
+    orderMap[id] = i + 1;
+    // Update local DAY_FLOW_BLOCKS order
+    const block = DAY_FLOW_BLOCKS.find(b => b.id === id);
+    if (block) block.order = i + 1;
+  });
+  // Save order to Sheets (silently)
+  try {
+    google.script.run
+      .withSuccessHandler(() => toast('✓ Порядок збережено','ok',1800))
+      .withFailureHandler(() => {})
+      .saveDayBlockOrder(orderMap);
+  } catch(e) {}
+}
+
+
+
+// ═══════════════════════════════════════════════
+//  ДОДАТИ НОВУ АКТИВНІСТЬ
+// ═══════════════════════════════════════════════
+let _newRepeatType = 'once';
+let _newRepeatDays = new Set();
+
+function toggleAddActivity() {
+  const f = document.getElementById('addActivityForm');
+  if (f) f.style.display = f.style.display === 'none' ? '' : 'none';
+}
+
+function setRepeatType(type) {
+  _newRepeatType = type;
+  ['once','daily','interval','days'].forEach(t => {
+    const el = document.getElementById('rt_'+t);
+    if (el) el.className = 'game-chip' + (t === type ? ' sel' : '');
+  });
+  const opts = document.getElementById('repeatOptions');
+  if (opts) opts.style.display = type === 'once' || type === 'daily' ? 'none' : '';
+  const intEl  = document.getElementById('repeatInterval');
+  const daysEl = document.getElementById('repeatDays');
+  if (intEl)  intEl.style.display  = type === 'interval' ? '' : 'none';
+  if (daysEl) daysEl.style.display = type === 'days'     ? '' : 'none';
+}
+
+function toggleRepeatDay(d) {
+  if (_newRepeatDays.has(d)) _newRepeatDays.delete(d);
+  else _newRepeatDays.add(d);
+  const el = document.getElementById('rday_'+d);
+  if (el) el.className = 'game-chip' + (_newRepeatDays.has(d) ? ' sel' : '');
+}
+
+function submitAddActivity() {
+  const emoji    = (document.getElementById('newBlockEmoji')||{}).value || '📌';
+  const name     = (document.getElementById('newBlockName')||{}).value  || '';
+  const time     = (document.getElementById('newBlockTime')||{}).value  || '';
+  const timerMin = parseInt((document.getElementById('newBlockTimer')||{}).value) || 0;
+  const interval = parseInt((document.getElementById('newBlockInterval')||{}).value) || 2;
+  if (!name) { showStatus('addActivityStatus','⚠ Введіть назву','err'); return; }
+
+  // Generate unique id
+  const newId = 'custom_' + Date.now();
+  const maxOrder = DAY_FLOW_BLOCKS.reduce((m,b) => Math.max(m, b.order||0), 0);
+  const newBlock = {
+    id: newId, emoji, name, time,
+    color:'rgba(255,255,255,.05)', borderColor:'rgba(255,255,255,.1)',
+    order: maxOrder + 1, active: true,
+    hasTimer: timerMin > 0, timerMin,
+    hasGames: false, hasMeal: false, hasSleep: false,
+    triggerText: '',
+    repeat: _newRepeatType,
+    repeatDays: [..._newRepeatDays],
+    repeatInterval: interval,
+    items: [{ id:'custom_done', emoji:'✅', label:'Виконано', hasRating:false, hasTime:false, note:'' }]
+  };
+
+  DAY_FLOW_BLOCKS.push(newBlock);
+  buildDayFlow();
+  toggleAddActivity();
+
+  const tid = toast('Зберігаємо нову активність...','loading');
+  try {
+    google.script.run
+      .withSuccessHandler(() => { dismissToast(tid); toast('✓ ' + name + ' додано!','ok'); })
+      .withFailureHandler(e  => { dismissToast(tid); toast('✗ '+e.message,'err'); })
+      .addDayBlock({
+        id:newId, emoji, name, time, timerMin,
+        repeat: _newRepeatType,
+        repeatDays: [..._newRepeatDays],
+        repeatInterval: interval,
+        childName: state.childName,
+        timestamp: new Date().toISOString()
+      });
+  } catch(e) { dismissToast(tid); }
+
+  // Reset form
+  _newRepeatType = 'once'; _newRepeatDays = new Set();
+  ['newBlockEmoji','newBlockName','newBlockTime','newBlockTimer','newBlockInterval']
+    .forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
+  setRepeatType('once');
+}
+
+// ═══════════════════════════════════════════════
+//  ПАТЧ-СИСТЕМА — версіонування
+// ═══════════════════════════════════════════════
+const APP_VERSION = '3.1.0';
+
+// Реєстр патчів — кожен патч = { version, description, run() }
+// run() викликається ОДИН РАЗ і записує версію в таблицю
+const PATCHES = [
+  {
+    version: '3.1.0',
+    description: 'Аптечка + drag-and-drop + add-activity',
+    sheets: ['Аптечка', 'Призначення_лікаря', 'Прийом_ліків'],
+    run: function(ss, initSheet, kyivTime) {
+      initSheet(ss, 'Аптечка',
+        ['Назва','Форма','Кількість','Доза за раз','Термін до','Нотатка','Дата додавання','Дитина']);
+      initSheet(ss, 'Призначення_лікаря',
+        ['Час','Дитина','Текст призначення']);
+      initSheet(ss, 'Прийом_ліків',
+        ['Час','Дитина','Ліки','Доза','Форма','Залишок після']);
+      return { status:'ok' };
+    }
+  }
+];
+
+// Перевірка яку версію застосований і що потрібно оновити
+function checkPatches() {
+  try {
+    google.script.run
+      .withSuccessHandler(function(applied) {
+        const needed = PATCHES.filter(p => !applied.includes(p.version));
+        if (needed.length === 0) return; // Все актуально
+        // Тихо застосовуємо патчі
+        try {
+          google.script.run
+            .withSuccessHandler(r => {
+              if (r && r.applied > 0) {
+                toast('✓ Таблицю оновлено (патч ' + APP_VERSION + ')','ok', 4000);
+              }
+            })
+            .withFailureHandler(() => {})
+            .applyPatches(needed.map(p => p.version));
+        } catch(e) {}
+      })
+      .withFailureHandler(() => {})
+      .getAppliedPatches();
+  } catch(e) {}
+}
+
+// Показати інформацію про патч у Налаштуваннях
+function renderPatchInfo() {
+  const el = document.getElementById('patchInfoContent');
+  if (!el) return;
+  el.innerHTML = `
+    <div style="font-size:12px;color:var(--sky);font-weight:700;margin-bottom:6px">Поточна версія: ${APP_VERSION}</div>
+    <div style="font-size:11px;color:var(--soft);line-height:1.7">
+      Патчі оновлюють структуру таблиці автоматично при запуску.<br>
+      Щоб застосувати вручну — запустіть <code style="background:rgba(255,255,255,.1);padding:1px 5px;border-radius:4px">applyPatches()</code> в Apps Script.
+    </div>
+    <div style="margin-top:8px">
+      ${PATCHES.map(p => `<div style="font-size:11px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.05)">
+        <span style="color:var(--grass)">v${p.version}</span>
+        <span style="color:var(--soft);margin-left:8px">${p.description}</span>
+      </div>`).join('')}
+    </div>`;
+}
+
+// ── showSection — unified ────────────────────────────────────────
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab,.nav-item').forEach(el => el.classList.remove('active'));
+  const secEl = document.getElementById('sec-'+id);
+  if (secEl) secEl.classList.add('active');
+  const kw = SEC_KEYWORDS[id]||'';
+  document.querySelectorAll('.tab').forEach(t => { if(t.textContent.includes(kw)) t.classList.add('active'); });
+  document.querySelectorAll('.nav-item').forEach(n => { if(n.textContent.includes(kw)||n.textContent.includes(id==='today'?'День':kw)) n.classList.add('active'); });
+  if (id === 'pharmacy') loadPharmacy();
+  if (id === 'settings') { renderPatchInfo(); renderAgeStage(); }
+}
+
+// ── Wire SEC_KEYWORDS for pharmacy ───────────────────────────────
+
+// ═══════════════════════════════════════════════
+//  START
+// ═══════════════════════════════════════════════
+init();
+// Перевіряємо патчі через 2 сек (не блокуємо старт)
+setTimeout(checkPatches, 2000);
+</script>
+</body>
+</html>
