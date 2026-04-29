@@ -365,6 +365,7 @@ body { font-family: 'Nunito', sans-serif; background: var(--deep); color: var(--
 .drag-handle:hover  { color:rgba(255,255,255,.6); }
 .drag-handle:active { cursor:grabbing; color:var(--sky); }
 
+
 </style>
 </head>
 <body>
@@ -399,6 +400,7 @@ body { font-family: 'Nunito', sans-serif; background: var(--deep); color: var(--
     <button class="tab"         onclick="showSection('sleep')">🌙 Сон</button>
     <button class="tab"         onclick="showSection('assess')">📋 Оцінка</button>
     <button class="tab"         onclick="showSection('pharmacy')">💊 Аптечка</button>
+    <button class="tab"         onclick="showSection('vaccination')">💉 Вакцинація</button>
     <button class="tab"         onclick="showSection('plan')">🗓 План</button>
     <button class="tab"         onclick="showSection('scripts')">💬 Скрипти</button>
     <button class="tab"         onclick="showSection('progress')">📊 Прогрес</button>
@@ -859,6 +861,8 @@ body { font-family: 'Nunito', sans-serif; background: var(--deep); color: var(--
     </div>
   </div>
 
+  
+
   <!-- ══════════════════ SLEEP ══════════════════ -->
   <div class="section" id="sec-sleep">
     <div class="section-title">🌙 Щоденник сну</div>
@@ -1135,7 +1139,10 @@ body { font-family: 'Nunito', sans-serif; background: var(--deep); color: var(--
       </div>
     </div>
   </div>
+   <?!= includeModules(); ?>
 </div>
+
+
 
 <!-- BOTTOM NAV -->
 <div class="bottom-nav">
@@ -1144,9 +1151,12 @@ body { font-family: 'Nunito', sans-serif; background: var(--deep); color: var(--
   <button class="nav-item"        onclick="showSection('sleep')"><span class="nav-icon">🌙</span>Сон</button>
   <button class="nav-item"        onclick="showSection('assess')"><span class="nav-icon">📋</span>Оцінка</button>
   <button class="nav-item"        onclick="showSection('pharmacy')"><span class="nav-icon">💊</span>Аптечка</button>
+  <button class="nav-item"        onclick="showSection('vaccination')"><span class="nav-icon">💉</span>Вакц.</button>
   <button class="nav-item"        onclick="showSection('progress')"><span class="nav-icon">📊</span>Прогрес</button>
   <button class="nav-item"        onclick="showSection('settings')"><span class="nav-icon">⚙️</span>Налаш</button>
 </div>
+
+
 
 <script>
 // ═══════════════════════════════════════════════════════════════
@@ -1296,7 +1306,7 @@ function startClock() {
 // ═══════════════════════════════════════════════
 const SEC_KEYWORDS = {
   today:'День', food:'Їжа', sleep:'Сон', assess:'Оцін',
-  pharmacy:'Апт', plan:'План', scripts:'Скр', progress:'Прог', settings:'Налаш'
+  pharmacy:'Апт', vaccination:'Вакц', plan:'План', scripts:'Скр', progress:'Прог', settings:'Налаш'
 };
 
 
@@ -3560,7 +3570,9 @@ function submitAddActivity() {
 // ═══════════════════════════════════════════════
 //  ПАТЧ-СИСТЕМА — версіонування
 // ═══════════════════════════════════════════════
-const APP_VERSION = '3.1.0';
+
+
+const APP_VERSION = '3.2.0';
 
 // Реєстр патчів — кожен патч = { version, description, run() }
 // run() викликається ОДИН РАЗ і записує версію в таблицю
@@ -3576,6 +3588,18 @@ const PATCHES = [
         ['Час','Дитина','Текст призначення']);
       initSheet(ss, 'Прийом_ліків',
         ['Час','Дитина','Ліки','Доза','Форма','Залишок після']);
+      return { status:'ok' };
+    }
+  },
+  {
+    version: '3.2.0',
+    description: 'Модуль вакцинації + аркуш "Вакцинація"',
+    sheets: ['Вакцинація'],
+    run: function(ss, initSheet, kyivTime) {
+      initSheet(ss, 'Вакцинація', [
+        'ID','Дитина','Вік_міс','Назва','Доза','Статус',
+        'Планова_дата','Фактична_дата','Заклад/лікар','Нотатка','Оновлено'
+      ]);
       return { status:'ok' };
     }
   }
@@ -3632,7 +3656,12 @@ function showSection(id) {
   const kw = SEC_KEYWORDS[id]||'';
   document.querySelectorAll('.tab').forEach(t => { if(t.textContent.includes(kw)) t.classList.add('active'); });
   document.querySelectorAll('.nav-item').forEach(n => { if(n.textContent.includes(kw)||n.textContent.includes(id==='today'?'День':kw)) n.classList.add('active'); });
-  if (id === 'pharmacy') loadPharmacy();
+  if (id === 'pharmacy'    && typeof loadPharmacy     === 'function') loadPharmacy();
+  if (id === 'vaccination' && typeof loadVaccinations === 'function') loadVaccinations();
+  else if (id === 'vaccination') {
+    const c = document.getElementById('vaccList');
+    if (c) c.innerHTML = '<div class="card"><div class="card-text" style="color:var(--danger)">⚠ Файл Module_Vaccination.html не знайдено в Apps Script. Створіть його — інструкція нижче.</div></div>';
+  }
   if (id === 'settings') { renderPatchInfo(); renderAgeStage(); }
 }
 
@@ -3645,5 +3674,6 @@ init();
 // Перевіряємо патчі через 2 сек (не блокуємо старт)
 setTimeout(checkPatches, 2000);
 </script>
+ 
 </body>
 </html>

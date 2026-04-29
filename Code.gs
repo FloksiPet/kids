@@ -44,7 +44,8 @@ function getSpreadsheet() {
 
 // ── ВХІДНА ТОЧКА ───────────────────────────────────────────────────────
 function doGet(e) {
-  return HtmlService.createHtmlOutputFromFile('index')
+  return HtmlService.createTemplateFromFile('index')
+    .evaluate()
     .setTitle('🦁 Маленький Герой')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1.0, maximum-scale=1.0');
@@ -480,9 +481,6 @@ function refreshSummary(ss) {
 
 function setupSpreadsheet() {
   const ss = getSpreadsheet();
-  Logger.log('=== ПОЧАТОК ІНІЦІАЛІЗАЦІЇ ===');
-  Logger.log('Таблиця: ' + ss.getName() + ' | ' + ss.getUrl());
-
   _setupExerciseLibrary(ss);
   _setupMonthProgram(ss, 1);
   _setupWeeks(ss);
@@ -490,8 +488,22 @@ function setupSpreadsheet() {
   _setupRecipes(ss);
   _setupDaySchedule(ss);
   _setupChildProfile(ss);
+  _setupAssessmentQuestions(ss);
 
-  // Логування
+  // Авто-ініціалізація всіх модулів за конвенцією: setup{Name}(ss)
+  ACTIVE_MODULES.forEach(name => {
+    const fn = globalThis['setup' + name];
+    if (typeof fn === 'function') {
+      try {
+        fn(ss);
+        Logger.log('✓ Module ' + name + ' setup done');
+      } catch(e) {
+        Logger.log('✗ Module ' + name + ' setup error: ' + e);
+      }
+    }
+  });
+
+  // Логування аркуші
   initSheet(ss, S.exercises, ['Час (Київ)','Дитина','Вправа','ID','Тиждень','День','Нотатка']);
   initSheet(ss, S.notes,    ['Час (Київ)','Дитина','Вправа','Тиждень','День','Нотатка']);
   initSheet(ss, S.meals,    ['Час (Київ)','Дитина','Прийом','Страва','З\'їв (1-5)','Нотатка']);
@@ -499,22 +511,9 @@ function setupSpreadsheet() {
   initSheet(ss, S.sleep,    ['Дата','Дитина','Тип','Початок','Кінець','Тривалість(хв)','Суха ніч','Як засинав','Настрій після','Якість(1-5)','Нотатка']);
   initSheet(ss, S.assessment,['Дата','Дитина','Вік(міс)','Область','Питання','Відповідь','Оцінка(1-5)','Нотатка','Прапорець']);
 
-  // Налаштування
-  const setsSh = initSheet(ss, S.settings, ['Параметр','Значення','Оновлено']);
-  if (setsSh.getLastRow() < 2) {
-    [['Ім\'я','Маленький Герой'],['Дата народження',''],
-     ['Поточний місяць','1'],['Алергени',''],['Нотатка','']]
-      .forEach(p => setsSh.appendRow([p[0],p[1],kyivTime(null)]));
-  }
-
-  _setupAssessmentQuestions(ss);
   refreshSummary(ss);
   SpreadsheetApp.flush();
-
-  const url = ss.getUrl();
-  Logger.log('=== ІНІЦІАЛІЗАЦІЯ ЗАВЕРШЕНА ===');
-  Logger.log('Відкрийте таблицю: ' + url);
-  return 'OK — таблиця готова: ' + url;
+  return 'OK — ' + ss.getUrl();
 }
 
 // ── БІБЛІОТЕКА ВПРАВ ───────────────────────────────────────────────────
@@ -1330,8 +1329,8 @@ function _setupChildProfile(ss) {
       ['Аватар',         '🦁',                                                                now],
       ['Місто',          'Дніпро',                                                            now],
       ['Сильні сторони', 'Кмітливість|Координація вище норми|Причинно-наслідкове мислення|Добра артикуляція|Дослідницький підхід', now],
-      ['Зони росту',     'Сором'язливість з незнайомими|Надмірна обережність при новому досвіді|Рішучість першого кроку', now],
-      ['Любить',         'Машинки і сюжетні ігри|Кидання м'яч у ціль|Конструктор (вільний)|Музика і кружляння|Відео про будівництво та будову тіла|Кінетичний пісок', now],
+      ['Зони росту',     "Сором'язливість з незнайомими|Надмірна обережність при новому досвіді|Рішучість першого кроку", now],
+      ['Любить',         "Машинки і сюжетні ігри|Кидання м'яч у ціль|Конструктор (вільний)|Музика і кружляння|Відео про будівництво та будову тіла|Кінетичний пісок", now],
       ['Не заходить',    'Пластилін|Складання по зразку|Довгі тихі заняття без руху', now],
       ['Нотатка',        'Кінестетик + візуал. Вчиться через тіло, рух і власний досвід.', now]
     ].forEach(r => sh.appendRow(r));
@@ -1463,17 +1462,29 @@ function getChildSettings() {
 
 function getDayConfig() {
   try {
-    const ss     = getSpreadsheet();
-    const blocks = readDayBlocks(ss);
-    const games  = readGameTypes(ss);
+    const ss    = getSpreadsheet();
+    let blocks  = readDayBlocks(ss);
+    const games = readGameTypes(ss);
 
-    if (!blocks.length && !games.length) {
-      return { status: 'empty' }; // trigger fallback
-    }
-    return { status: 'ok', blocks, gameTypes: games };
+    // Авто-збір блоків з усіх модулів за конвенцією: get{Name}DayBlocks(ss)
+    ACTIVE_MODULES.forEach(name => {
+      const fn = globalThis['get' + name + 'DayBlocks'];
+      if (typeof fn === 'function') {
+        try {
+          const extra = fn(ss);
+          if (Array.isArray(extra) && extra.length) {
+            blocks = [...extra, ...blocks];
+          }
+        } catch(e) {
+          Logger.log('Module ' + name + ' DayBlocks error: ' + e);
+        }
+      }
+    });
+
+    if (!blocks.length && !games.length) return { status:'empty' };
+    return { status:'ok', blocks, gameTypes:games };
   } catch(e) {
-    Logger.log('getDayConfig error: ' + e);
-    return { status: 'error', message: e.toString() };
+    return { status:'error', message:e.toString() };
   }
 }
 
@@ -1813,4 +1824,24 @@ function applyPatches(versions) {
 // Ручний запуск усіх патчів з редактора Apps Script
 function runAllPatches() {
   return applyPatches(['3.1.0']);
+}
+
+
+
+// Список активних модулів — тільки тут і тільки це міняти
+const ACTIVE_MODULES = [
+  'Vaccination',
+  // 'Analytics',   ← розкоментуй коли з'явиться файл
+  // 'Reminders',
+];
+
+function includeModules() {
+  return ACTIVE_MODULES.map(name => {
+    try {
+      return HtmlService.createHtmlOutputFromFile('Module_' + name).getContent();
+    } catch(e) {
+      // файл не існує — просто пропускаємо, не падаємо
+      return '';
+    }
+  }).join('\n');
 }

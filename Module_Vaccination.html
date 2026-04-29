@@ -1,0 +1,465 @@
+<!-- ══ STYLE ══════════════════════════════════════ -->
+<style>
+/* ── Картки вакцинацій ── */
+.vacc-card {
+  background:var(--card2); border-radius:14px; padding:14px 16px;
+  margin-bottom:10px; border:1px solid rgba(255,255,255,.06);
+  transition:var(--tr);
+}
+.vacc-card.done    { border-color:rgba(112,201,71,.3);  background:rgba(112,201,71,.04); }
+.vacc-card.soon    { border-color:rgba(255,183,3,.35);  background:rgba(255,183,3,.04); }
+.vacc-card.overdue { border-color:rgba(255,107,107,.4); background:rgba(255,107,107,.05); }
+.vacc-card.today-card { border-color:rgba(180,130,255,.5); background:rgba(180,130,255,.08); animation:pulse-border 2s infinite; }
+@keyframes pulse-border { 0%,100%{border-color:rgba(180,130,255,.5)} 50%{border-color:rgba(180,130,255,.9)} }
+
+.vacc-header { display:flex; align-items:flex-start; gap:10px; }
+.vacc-icon   { font-size:26px; flex-shrink:0; margin-top:2px; }
+.vacc-body   { flex:1; }
+.vacc-name   { font-family:'Unbounded',sans-serif; font-size:12px; font-weight:600; color:var(--text); margin-bottom:3px; }
+.vacc-meta   { font-size:11px; color:var(--soft); line-height:1.7; }
+.vacc-actions{ display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; }
+.vacc-btn    { padding:6px 12px; border-radius:8px; border:none; cursor:pointer;
+  font-family:'Nunito',sans-serif; font-size:12px; font-weight:700; transition:var(--tr); }
+.vacc-btn-done  { background:rgba(112,201,71,.2);   color:var(--grass); }
+.vacc-btn-edit  { background:rgba(33,158,188,.15);  color:var(--sky); }
+.vacc-btn-del   { background:rgba(255,107,107,.15); color:var(--danger); }
+.vacc-btn:active { transform:scale(.97); }
+
+.vacc-status { display:inline-block; font-size:10px; font-weight:700; padding:3px 9px;
+  border-radius:50px; margin-bottom:6px; }
+.vacc-status.done    { background:rgba(112,201,71,.2);  color:var(--grass); }
+.vacc-status.plan    { background:rgba(33,158,188,.15); color:var(--sky); }
+.vacc-status.today-s { background:rgba(180,130,255,.2); color:var(--purple); }
+.vacc-status.overdue { background:rgba(255,107,107,.2); color:var(--danger); }
+
+/* ── Фільтр ── */
+.vacc-filter-row { display:flex; gap:6px; margin-bottom:14px; }
+.vacc-filter-btn { flex:1; padding:8px; border-radius:10px; border:none; cursor:pointer;
+  font-family:'Nunito',sans-serif; font-size:12px; font-weight:700;
+  background:var(--card2); color:var(--soft); transition:var(--tr); }
+.vacc-filter-btn.active { background:rgba(33,158,188,.25); color:var(--sky); }
+
+/* ── Edit-форма всередині картки ── */
+.vacc-edit-form { display:none; margin-top:12px; padding-top:12px;
+  border-top:1px solid rgba(255,255,255,.07); animation:fadeUp .25s ease; }
+.vacc-edit-form.open { display:block; }
+.vacc-edit-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+.vacc-edit-label { font-size:10px; color:var(--soft); margin-bottom:3px; }
+.vacc-edit-input { background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1);
+  border-radius:8px; padding:7px 10px; color:var(--text); font-family:'Nunito',sans-serif;
+  font-size:12px; outline:none; width:100%; }
+.vacc-edit-input:focus { border-color:var(--sky); }
+.vacc-status-sel { display:flex; gap:6px; margin-bottom:8px; }
+.vacc-status-opt { flex:1; padding:7px; border-radius:8px; border:none; cursor:pointer;
+  font-family:'Nunito',sans-serif; font-size:12px; font-weight:700;
+  background:rgba(255,255,255,.05); color:var(--soft); transition:var(--tr); }
+.vacc-status-opt.sel { background:rgba(33,158,188,.2); color:var(--sky); }
+</style>
+
+<!-- ══ HTML ════════════════════════════════════════ -->
+<div class="section" id="sec-vaccination">
+  <div class="section-title">💉 Вакцинація</div>
+
+  <!-- Форма додавання -->
+  <div class="card" style="border-color:rgba(33,158,188,.25)">
+    <div class="card-title" style="cursor:pointer" onclick="toggleVaccForm()">
+      ➕ Додати вакцинацію <span id="vaccFormToggleIcon" style="float:right">▼</span>
+    </div>
+    <div id="vaccAddForm" style="display:none">
+      <div class="vacc-edit-grid">
+        <div>
+          <div class="vacc-edit-label">Назва вакцини *</div>
+          <input class="vacc-edit-input" id="vaccName" placeholder="напр. АКДП">
+        </div>
+        <div>
+          <div class="vacc-edit-label">Доза</div>
+          <input class="vacc-edit-input" id="vaccDose" placeholder="напр. 1-а">
+        </div>
+        <div>
+          <div class="vacc-edit-label">Планова дата</div>
+          <input class="vacc-edit-input" id="vaccPlanned" type="date">
+        </div>
+        <div>
+          <div class="vacc-edit-label">Вік за планом (міс)</div>
+          <input class="vacc-edit-input" id="vaccAge" type="number" placeholder="18">
+        </div>
+      </div>
+      <div style="margin-bottom:8px">
+        <div class="vacc-edit-label">Статус</div>
+        <div class="vacc-status-sel" id="vaccStatusSel">
+          <button class="vacc-status-opt sel" id="vst_plan" onclick="setVaccStatus('Заплановано')">📅 Заплановано</button>
+          <button class="vacc-status-opt"     id="vst_done" onclick="setVaccStatus('Виконано')">✓ Виконано</button>
+        </div>
+      </div>
+      <div id="vaccActualDateRow" style="display:none;margin-bottom:8px">
+        <div class="vacc-edit-label">Фактична дата виконання</div>
+        <input class="vacc-edit-input" id="vaccActual" type="date">
+      </div>
+      <div style="margin-bottom:8px">
+        <div class="vacc-edit-label">Заклад / лікар</div>
+        <input class="vacc-edit-input" id="vaccClinic" placeholder="Дитяча поліклініка №3">
+      </div>
+      <div style="margin-bottom:12px">
+        <div class="vacc-edit-label">Нотатка (для нагадування в розпорядку: час · адреса · взяти)</div>
+        <input class="vacc-edit-input" id="vaccNote" placeholder="10:00 · пр. Героїв, 5 · взяти паспорт щеплень">
+      </div>
+      <button class="save-btn" style="background:var(--sky)" onclick="saveVaccinationEntry()">
+        💉 Зберегти
+      </button>
+      <div class="sheets-status" id="vaccSaveStatus"></div>
+    </div>
+  </div>
+
+  <!-- Фільтр -->
+  <div class="vacc-filter-row">
+    <button class="vacc-filter-btn active" id="vf_all"  onclick="setVaccFilter('all')">Всі</button>
+    <button class="vacc-filter-btn"        id="vf_plan" onclick="setVaccFilter('plan')">📅 Заплановані</button>
+    <button class="vacc-filter-btn"        id="vf_done" onclick="setVaccFilter('done')">✓ Виконані</button>
+  </div>
+
+  <!-- Список -->
+  <div id="vaccList">
+    <div class="card"><div class="card-text" style="text-align:center">⏳ Завантаження...</div></div>
+  </div>
+
+  <!-- Найближчі -->
+  <div class="card" style="border-color:rgba(255,183,3,.2);margin-top:6px">
+    <div class="card-title">⏰ Найближчі заплановані</div>
+    <div id="vaccUpcoming"><div class="card-text">—</div></div>
+  </div>
+
+  <!-- Календар МОЗ -->
+  <div class="card" style="border-color:rgba(180,130,255,.2)">
+    <div class="card-title">📋 Календар МОЗ України</div>
+    <div class="card-text" style="line-height:2.1">
+      <span style="color:var(--sun)">Новонароджений:</span> БЦЖ, Гепатит В (1)<br>
+      <span style="color:var(--sun)">2 міс:</span> АКДП (1), Поліо (1), Hib (1), ПКВ (1), Гепатит В (2)<br>
+      <span style="color:var(--sun)">4 міс:</span> АКДП (2), Поліо (2), Hib (2), ПКВ (2)<br>
+      <span style="color:var(--sun)">6 міс:</span> АКДП (3), Поліо (3), Hib (3), Гепатит В (3)<br>
+      <span style="color:var(--sun)">12 міс:</span> КПК (1)<br>
+      <span style="color:var(--sun)">18 міс:</span> АКДП (4), Поліо (4), Hib (4) ← <em style="color:var(--purple)">поточний вік</em><br>
+      <span style="color:var(--sun)">6 років:</span> АКДП (5), Поліо (5), КПК (2)
+    </div>
+    <div class="tip-box" style="margin-top:10px">
+      💡 Нотатка у форматі <code style="background:rgba(255,255,255,.1);padding:1px 5px;border-radius:4px">10:00 · адреса · взяти</code>
+      автоматично відображається у блоці розпорядку дня на дату щеплення.
+    </div>
+  </div>
+</div>
+
+<!-- ══ SCRIPT ══════════════════════════════════════ -->
+<script>
+// ── Стан модуля ──────────────────────────────────
+let _vaccData   = [];
+let _vaccFilter = 'all';
+let _newVaccStatus = 'Заплановано';
+
+// ── UI helpers ───────────────────────────────────
+function toggleVaccForm() {
+  const f  = document.getElementById('vaccAddForm');
+  const ic = document.getElementById('vaccFormToggleIcon');
+  const show = f.style.display === 'none';
+  f.style.display  = show ? '' : 'none';
+  if (ic) ic.textContent = show ? '▲' : '▼';
+  // Підставляємо сьогоднішню дату за замовчуванням
+  if (show) {
+    const today = new Date().toISOString().slice(0,10);
+    const pd = document.getElementById('vaccPlanned');
+    if (pd && !pd.value) pd.value = today;
+    const ad = document.getElementById('vaccActual');
+    if (ad && !ad.value) ad.value = today;
+  }
+}
+
+function setVaccFilter(f) {
+  _vaccFilter = f;
+  ['all','plan','done'].forEach(k => {
+    const el = document.getElementById('vf_'+k);
+    if (el) el.className = 'vacc-filter-btn' + (k === f ? ' active' : '');
+  });
+  renderVaccinations(_vaccData);
+}
+
+function setVaccStatus(st) {
+  _newVaccStatus = st;
+  document.getElementById('vst_plan').className = 'vacc-status-opt' + (st === 'Заплановано' ? ' sel' : '');
+  document.getElementById('vst_done').className = 'vacc-status-opt' + (st === 'Виконано'   ? ' sel' : '');
+  const row = document.getElementById('vaccActualDateRow');
+  if (row) row.style.display = st === 'Виконано' ? '' : 'none';
+}
+
+// ── Завантаження ─────────────────────────────────
+function loadVaccinations() {
+  const c = document.getElementById('vaccList');
+  if (!c) return;
+  c.innerHTML = '<div class="card"><div class="card-text" style="text-align:center">⏳ Завантаження...</div></div>';
+  try {
+    google.script.run
+        .withSuccessHandler(function(rows) {
+          _vaccData = rows || [];
+          toast('💉 Завантажено записів: ' + _vaccData.length, _vaccData.length > 0 ? 'ok' : 'info', 3000);
+          try {
+            renderVaccinations(_vaccData);
+          } catch(err) {
+            c.innerHTML = '<div class="card"><div class="card-text" style="color:var(--danger)">✗ Помилка рендеру: ' + err.message + '</div></div>';
+          }
+        })
+        .withFailureHandler(function(e) {
+          const msg = e && e.message ? e.message : JSON.stringify(e);
+          toast('✗ ' + msg, 'err', 5000);
+          c.innerHTML = '<div class="card"><div class="card-text" style="color:var(--danger)">✗ ' + msg + '</div></div>';
+        })
+      .getVaccinations();
+  } catch(e) {
+    c.innerHTML = '<div class="card"><div class="card-text">Apps Script недоступний.</div></div>';
+  }
+}
+
+// ── Відображення списку ───────────────────────────
+function renderVaccinations(rows) {
+  const c = document.getElementById('vaccList');
+  const u = document.getElementById('vaccUpcoming');
+  if (!c) return;
+
+  const today = new Date().toISOString().slice(0,10);
+  const in7d  = new Date(Date.now() + 7*24*60*60*1000).toISOString().slice(0,10);
+
+  // Фільтруємо
+  const filtered = (rows || []).filter(r => {
+    if (_vaccFilter === 'plan') return r.status !== 'Виконано';
+    if (_vaccFilter === 'done') return r.status === 'Виконано';
+    return true;
+  });
+
+  if (!filtered.length) {
+    c.innerHTML = '<div class="card"><div class="card-text" style="text-align:center">Записів немає.<br><span style="font-size:12px;color:var(--soft)">Натисніть "➕ Додати вакцинацію" вище.</span></div></div>';
+  } else {
+    c.innerHTML = filtered.map(r => buildVaccCard(r, today, in7d)).join('');
+  }
+
+  // Найближчі
+  if (u) {
+    const upcoming = (rows || [])
+      .filter(r => r.status !== 'Виконано' && r.plannedDate)
+      .sort((a,b) => a.plannedDate > b.plannedDate ? 1 : -1)
+      .slice(0, 5);
+    if (!upcoming.length) {
+      u.innerHTML = '<div class="card-text">Немає запланованих.</div>';
+    } else {
+      u.innerHTML = upcoming.map(r => {
+        const isToday   = r.plannedDate === today;
+        const isOverdue = r.plannedDate < today;
+        const color = isToday ? 'var(--purple)' : isOverdue ? 'var(--danger)' : 'var(--sun)';
+        const prefix = isToday ? '🔔 ' : isOverdue ? '⚠ ' : '📅 ';
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05)">
+          <div>
+            <span style="font-size:13px;color:var(--text)">💉 ${r.name}${r.dose?' — '+r.dose:''}</span>
+            ${r.ageMonths?`<span style="font-size:10px;color:var(--soft);margin-left:6px">${r.ageMonths} міс.</span>`:''}
+          </div>
+          <span style="font-size:11px;color:${color};font-weight:700">${prefix}${r.plannedDate}</span>
+        </div>`;
+      }).join('');
+    }
+  }
+}
+
+function buildVaccCard(r, today, in7d) {
+  const done    = r.status === 'Виконано';
+  const isToday = !done && r.plannedDate === today;
+  const overdue = !done && r.plannedDate && r.plannedDate < today;
+  const soon    = !done && !overdue && r.plannedDate && r.plannedDate <= in7d;
+
+  const cardCls  = done ? 'done' : isToday ? 'today-card' : overdue ? 'overdue' : soon ? 'soon' : '';
+  const stCls    = done ? 'done' : isToday ? 'today-s' : overdue ? 'overdue' : 'plan';
+  const stLabel  = done ? '✓ Виконано' : isToday ? '🔔 СЬОГОДНІ!' : overdue ? '⚠ Прострочено' : '📅 Заплановано';
+  const icon     = done ? '✅' : isToday ? '💉' : overdue ? '⚠️' : '💉';
+
+  const escId    = r.id.replace(/'/g,"\\'");
+  const escName  = r.name.replace(/'/g,"\\'");
+
+  return `<div class="vacc-card ${cardCls}" id="vc_${r.id}">
+    <div class="vacc-header">
+      <div class="vacc-icon">${icon}</div>
+      <div class="vacc-body">
+        <span class="vacc-status ${stCls}">${stLabel}</span>
+        <div class="vacc-name">${r.name}${r.dose?' — '+r.dose:''}</div>
+        <div class="vacc-meta">
+          ${r.plannedDate ? '📅 Планово: ' + r.plannedDate : ''}
+          ${r.actualDate  ? ' · ✓ Факт: ' + r.actualDate   : ''}
+          ${r.ageMonths   ? ' · ' + r.ageMonths + ' міс.'  : ''}
+          ${r.clinic      ? '<br>🏥 ' + r.clinic             : ''}
+          ${r.note        ? '<br>📝 ' + r.note               : ''}
+        </div>
+        <div class="vacc-actions">
+          ${!done ? `<button class="vacc-btn vacc-btn-done" onclick="markVaccDone('${escId}')">✓ Виконано</button>` : ''}
+          <button class="vacc-btn vacc-btn-edit" onclick="toggleVaccEdit('${escId}')">✏️ Редагувати</button>
+          <button class="vacc-btn vacc-btn-del"  onclick="confirmDeleteVacc('${escId}','${escName}')">🗑</button>
+        </div>
+        <!-- Inline edit form -->
+        <div class="vacc-edit-form" id="vedit_${r.id}">
+          <div class="vacc-edit-grid">
+            <div>
+              <div class="vacc-edit-label">Назва</div>
+              <input class="vacc-edit-input" id="ven_${r.id}" value="${r.name.replace(/"/g,'&quot;')}">
+            </div>
+            <div>
+              <div class="vacc-edit-label">Доза</div>
+              <input class="vacc-edit-input" id="ved_${r.id}" value="${r.dose||''}">
+            </div>
+            <div>
+              <div class="vacc-edit-label">Планова дата</div>
+              <input class="vacc-edit-input" id="vep_${r.id}" type="date" value="${r.plannedDate||''}">
+            </div>
+            <div>
+              <div class="vacc-edit-label">Вік (міс)</div>
+              <input class="vacc-edit-input" id="vea_${r.id}" type="number" value="${r.ageMonths||''}">
+            </div>
+          </div>
+          <div style="margin-bottom:8px">
+            <div class="vacc-edit-label">Статус</div>
+            <div style="display:flex;gap:6px">
+              <button class="vacc-status-opt${!done?' sel':''}" id="vest_plan_${r.id}" onclick="setEditStatus('${escId}','Заплановано')">📅 Заплановано</button>
+              <button class="vacc-status-opt${ done?' sel':''}" id="vest_done_${r.id}" onclick="setEditStatus('${escId}','Виконано')">✓ Виконано</button>
+            </div>
+          </div>
+          <div style="margin-bottom:8px">
+            <div class="vacc-edit-label">Фактична дата</div>
+            <input class="vacc-edit-input" id="vef_${r.id}" type="date" value="${r.actualDate||''}">
+          </div>
+          <div style="margin-bottom:8px">
+            <div class="vacc-edit-label">Заклад</div>
+            <input class="vacc-edit-input" id="vec_${r.id}" value="${r.clinic.replace(/"/g,'&quot;')}">
+          </div>
+          <div style="margin-bottom:10px">
+            <div class="vacc-edit-label">Нотатка</div>
+            <input class="vacc-edit-input" id="veno_${r.id}" value="${r.note.replace(/"/g,'&quot;')}">
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="vacc-btn vacc-btn-done" style="flex:1" onclick="submitVaccEdit('${escId}')">💾 Зберегти</button>
+            <button class="vacc-btn vacc-btn-edit" onclick="toggleVaccEdit('${escId}')">Скасувати</button>
+          </div>
+          <div class="sheets-status" id="veditStatus_${r.id}"></div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── Додавання ─────────────────────────────────────
+function saveVaccinationEntry() {
+  const get  = id => (document.getElementById(id)||{}).value||'';
+  const name = get('vaccName').trim();
+  if (!name) { showStatus('vaccSaveStatus','⚠ Введіть назву вакцини','err'); return; }
+
+  const tid = toast('Зберігаємо вакцинацію...','loading');
+  try {
+    google.script.run
+      .withSuccessHandler(r => {
+        dismissToast(tid);
+        if (r.status === 'ok') {
+          toast('✓ Вакцинацію збережено!','ok');
+          showStatus('vaccSaveStatus','✓ Збережено','ok');
+          ['vaccName','vaccDose','vaccPlanned','vaccAge','vaccClinic','vaccNote','vaccActual']
+            .forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
+          setVaccStatus('Заплановано');
+          loadVaccinations();
+        } else {
+          showStatus('vaccSaveStatus','✗ ' + (r.message||'Помилка'),'err');
+        }
+      })
+      .withFailureHandler(e => { dismissToast(tid); toast('✗ '+e.message,'err'); })
+      .saveVaccination({
+        name,
+        dose        : get('vaccDose'),
+        plannedDate : get('vaccPlanned'),
+        ageMonths   : get('vaccAge'),
+        clinic      : get('vaccClinic'),
+        note        : get('vaccNote'),
+        status      : _newVaccStatus,
+        actualDate  : _newVaccStatus === 'Виконано' ? get('vaccActual') : '',
+        childName   : state.childName,
+        timestamp   : new Date().toISOString()
+      });
+  } catch(e) { dismissToast(tid); showStatus('vaccSaveStatus','✗ Помилка','err'); }
+}
+
+// ── Відмітити виконано ────────────────────────────
+function markVaccDone(id) {
+  const actualDate = new Date().toISOString().slice(0,10);
+  const tid = toast('Зберігаємо...','loading');
+  try {
+    google.script.run
+      .withSuccessHandler(r => {
+        dismissToast(tid);
+        if (r.status === 'ok') { toast('✓ Виконано!','ok'); loadVaccinations(); }
+        else                   { toast('✗ ' + (r.message||'Помилка'),'err'); }
+      })
+      .withFailureHandler(e => { dismissToast(tid); toast('✗ '+e.message,'err'); })
+      .updateVaccinationStatus({ id, actualDate, childName:state.childName, timestamp:new Date().toISOString() });
+  } catch(e) { dismissToast(tid); }
+}
+
+// ── Видалення ─────────────────────────────────────
+function confirmDeleteVacc(id, name) {
+  if (!confirm('Видалити вакцинацію "' + name + '"?')) return;
+  const tid = toast('Видалення...','loading');
+  try {
+    google.script.run
+      .withSuccessHandler(r => {
+        dismissToast(tid);
+        if (r.status === 'ok') { toast('✓ Видалено','ok'); loadVaccinations(); }
+        else                   { toast('✗ ' + (r.message||'Помилка'),'err'); }
+      })
+      .withFailureHandler(e => { dismissToast(tid); toast('✗ '+e.message,'err'); })
+      .deleteVaccination(id);
+  } catch(e) { dismissToast(tid); }
+}
+
+// ── Редагування ───────────────────────────────────
+function toggleVaccEdit(id) {
+  const el = document.getElementById('vedit_' + id);
+  if (el) el.classList.toggle('open');
+}
+
+let _editStatuses = {};
+function setEditStatus(id, st) {
+  _editStatuses[id] = st;
+  const planBtn = document.getElementById('vest_plan_' + id);
+  const doneBtn = document.getElementById('vest_done_' + id);
+  if (planBtn) planBtn.className = 'vacc-status-opt' + (st === 'Заплановано' ? ' sel' : '');
+  if (doneBtn) doneBtn.className = 'vacc-status-opt' + (st === 'Виконано'   ? ' sel' : '');
+}
+
+function submitVaccEdit(id) {
+  const get = suffix => (document.getElementById('ve' + suffix + '_' + id)||{}).value||'';
+  const status = _editStatuses[id] || 'Заплановано';
+  const tid = toast('Зберігаємо...','loading');
+  try {
+    google.script.run
+      .withSuccessHandler(r => {
+        dismissToast(tid);
+        if (r.status === 'ok') {
+          toast('✓ Оновлено!','ok');
+          toggleVaccEdit(id);
+          loadVaccinations();
+        } else {
+          showStatus('veditStatus_'+id,'✗ ' + (r.message||'Помилка'),'err');
+        }
+      })
+      .withFailureHandler(e => { dismissToast(tid); showStatus('veditStatus_'+id,'✗ '+e.message,'err'); })
+      .updateVaccination({
+        id,
+        name        : get('n'),
+        dose        : get('d'),
+        plannedDate : get('p'),
+        ageMonths   : get('a'),
+        status,
+        actualDate  : get('f'),
+        clinic      : get('c'),
+        note        : get('no'),
+        childName   : state.childName,
+        timestamp   : new Date().toISOString()
+      });
+  } catch(e) { dismissToast(tid); }
+}
+</script>
