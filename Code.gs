@@ -51,6 +51,37 @@ function doGet(e) {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1.0, maximum-scale=1.0');
 }
 
+
+
+// ── Telegram Webhook — миттєва обробка повідомлень ─────────────────────
+// Telegram POST-ить сюди кожне повідомлення миттєво.
+// Важливо: завжди повертати 200 OK, інакше Telegram буде повторювати запит.
+function doPost(e) {
+  try {
+    const body   = JSON.parse(e.postData.contents);
+    const msg    = body.message || body.edited_message;
+
+    if (msg && msg.text) {
+      const props      = PropertiesService.getScriptProperties();
+      const token      = props.getProperty('TG_BOT_TOKEN');
+      const chats      = _tgGetChats();
+      const incomingId = String(msg.chat.id);
+
+      // Приймаємо тільки від авторизованих чатів
+      if (token && chats.includes(incomingId)) {
+        _tgHandleCommand(msg.text.trim(), token, incomingId);
+      } else {
+        Logger.log('doPost: відхилено чат ' + incomingId);
+      }
+    }
+  } catch(e) {
+    Logger.log('doPost error: ' + e);
+  }
+
+  // Завжди 200 OK
+  return ContentService.createTextOutput('ok');
+}
+
 // ── НАЗВИ АРКУШІВ ──────────────────────────────────────────────────────
 const S = {
   exercises : 'Виконання',

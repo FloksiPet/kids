@@ -1,0 +1,564 @@
+<!-- ══ MODULE: Growth — Зріст та Вага ══════════════════════════
+     Підключення: додати 'Growth' в ACTIVE_MODULES (Code.gs)
+     Вкладка: showSection('growth') — додати в index.html
+     ══════════════════════════════════════════════════════════ -->
+
+<style>
+/* ── Секція ─────────────────────────────────────── */
+#sec-growth .section-title { margin-bottom: 14px; }
+
+/* ── Canvas-обгортка ────────────────────────────── */
+.growth-chart-wrap {
+  position: relative;
+  width: 100%;
+  background: var(--card2);
+  border-radius: 14px;
+  padding: 16px 10px 10px;
+  border: 1px solid rgba(255,255,255,.06);
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.growth-chart-title {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--soft);
+  margin-bottom: 12px;
+  padding: 0 6px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+/* ── Легенда ────────────────────────────────────── */
+.growth-legend {
+  display: flex;
+  gap: 16px;
+  padding: 0 6px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.growth-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--soft);
+  font-weight: 600;
+}
+.growth-legend-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.growth-legend-bar {
+  width: 12px; height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+/* ── Остання точка ──────────────────────────────── */
+.growth-last-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.growth-stat-chip {
+  flex: 1;
+  min-width: 80px;
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 10px;
+  padding: 8px 12px;
+  text-align: center;
+}
+.growth-stat-chip .gsc-val {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.1;
+}
+.growth-stat-chip .gsc-lbl {
+  font-size: 10px;
+  color: var(--soft);
+  margin-top: 3px;
+}
+.growth-stat-chip.chip-height .gsc-val { color: var(--sky); }
+.growth-stat-chip.chip-weight .gsc-val { color: #FFB703; }
+.growth-stat-chip.chip-head   .gsc-val { color: var(--grass); }
+
+/* ── Порожній стан ──────────────────────────────── */
+.growth-empty {
+  text-align: center;
+  padding: 28px 10px;
+  color: var(--soft);
+  font-size: 13px;
+}
+.growth-empty .growth-empty-icon { font-size: 36px; margin-bottom: 8px; }
+
+/* ── Форма нового вимірювання ───────────────────── */
+.growth-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.growth-lbl {
+  font-size: 10px;
+  color: var(--soft);
+  margin-bottom: 3px;
+}
+.growth-input {
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: 8px;
+  padding: 7px 10px;
+  color: var(--text);
+  font-family: 'Nunito', sans-serif;
+  font-size: 13px;
+  outline: none;
+  width: 100%;
+  box-sizing: border-box;
+}
+.growth-input:focus { border-color: var(--sky); }
+.growth-save-btn {
+  width: 100%;
+  padding: 10px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  font-family: 'Nunito', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  background: rgba(33,158,188,.25);
+  color: var(--sky);
+  transition: var(--tr);
+  margin-top: 2px;
+}
+.growth-save-btn:active { transform: scale(.98); }
+
+/* ── Таблиця записів ────────────────────────────── */
+.growth-table-wrap {
+  overflow-x: auto;
+  margin-top: 8px;
+  border-radius: 10px;
+}
+.growth-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+.growth-table th {
+  background: rgba(255,255,255,.04);
+  color: var(--soft);
+  padding: 7px 8px;
+  text-align: center;
+  font-weight: 700;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+  white-space: nowrap;
+}
+.growth-table td {
+  padding: 7px 8px;
+  text-align: center;
+  border-bottom: 1px solid rgba(255,255,255,.04);
+  color: var(--text);
+}
+.growth-table tr:last-child td { border-bottom: none; }
+.growth-table .td-height { color: var(--sky);  font-weight: 700; }
+.growth-table .td-weight { color: #FFB703;     font-weight: 700; }
+</style>
+
+<!-- ══ HTML ══════════════════════════════════════════════════ -->
+<div class="section" id="sec-growth">
+  <div class="section-title">📏 Зріст і вага</div>
+
+  <!-- Графік -->
+  <div class="growth-chart-wrap" id="growthChartCard">
+    <div class="growth-chart-title">Динаміка росту та ваги</div>
+    <div class="growth-legend">
+      <div class="growth-legend-item">
+        <div class="growth-legend-bar" style="background:rgba(255,183,3,.7)"></div>
+        Вага (кг) — стовпці
+      </div>
+      <div class="growth-legend-item">
+        <div class="growth-legend-dot" style="background:var(--sky)"></div>
+        Ріст (см) — крива
+      </div>
+    </div>
+    <canvas id="growthCanvas" height="200" style="width:100%;display:block"></canvas>
+    <div class="growth-last-row" id="growthLastRow" style="display:none">
+      <div class="growth-stat-chip chip-height">
+        <div class="gsc-val" id="growthLastH">—</div>
+        <div class="gsc-lbl">Ріст, см</div>
+      </div>
+      <div class="growth-stat-chip chip-weight">
+        <div class="gsc-val" id="growthLastW">—</div>
+        <div class="gsc-lbl">Вага, кг</div>
+      </div>
+      <div class="growth-stat-chip chip-head">
+        <div class="gsc-val" id="growthLastHead">—</div>
+        <div class="gsc-lbl">Гол. обвід</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Порожній стан (прихований поки є дані) -->
+  <div class="growth-empty" id="growthEmpty" style="display:none">
+    <div class="growth-empty-icon">📏</div>
+    Немає жодного виміру.<br>Додай перший нижче!
+  </div>
+
+  <!-- Форма нового виміру -->
+  <div class="card" style="border-color:rgba(33,158,188,.20)">
+    <div class="card-title" style="cursor:pointer" onclick="toggleGrowthForm()">
+      ➕ Додати вимір
+      <span id="growthFormIcon" style="float:right">▼</span>
+    </div>
+    <div id="growthAddForm" style="display:none; margin-top:10px">
+      <div class="growth-form-grid">
+        <div>
+          <div class="growth-lbl">Ріст (см)</div>
+          <input class="growth-input" id="growthH" type="number" step="0.1" placeholder="напр. 84.5">
+        </div>
+        <div>
+          <div class="growth-lbl">Вага (кг)</div>
+          <input class="growth-input" id="growthW" type="number" step="0.1" placeholder="напр. 12.1">
+        </div>
+        <div>
+          <div class="growth-lbl">Обвід голови (см)</div>
+          <input class="growth-input" id="growthHead" type="number" step="0.1" placeholder="необов'язково">
+        </div>
+        <div>
+          <div class="growth-lbl">Вік (місяців)</div>
+          <input class="growth-input" id="growthAge" type="number" placeholder="автоматично">
+        </div>
+      </div>
+      <div class="growth-lbl">Нотатка</div>
+      <input class="growth-input" id="growthNote" placeholder="педіатр, приводи..." style="margin-bottom:8px">
+      <button class="growth-save-btn" onclick="saveGrowthMeasure()">💾 Зберегти вимір</button>
+    </div>
+  </div>
+
+  <!-- Таблиця всіх записів -->
+  <div class="card" id="growthTableCard" style="display:none">
+    <div class="card-title">📋 Усі вимірювання</div>
+    <div class="growth-table-wrap">
+      <table class="growth-table" id="growthTable">
+        <thead>
+          <tr>
+            <th>Вік (міс)</th>
+            <th>Ріст (см)</th>
+            <th>Вага (кг)</th>
+            <th>Гол. обвід</th>
+            <th>Нотатка</th>
+          </tr>
+        </thead>
+        <tbody id="growthTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SCRIPT ══════════════════════════════════════════════════ -->
+<script>
+(function() {
+'use strict';
+
+// ── Стан ────────────────────────────────────────────────────
+let _growthPoints = [];
+let _growthChart  = null;
+
+// ── Ініціалізація при відкритті вкладки ─────────────────────
+// Перехоплюємо showSection з index.html — чекаємо готовності DOM
+function _growthHookTab() {
+  const orig = window.showSection;
+  if (typeof orig !== 'function') {
+    setTimeout(_growthHookTab, 200);
+    return;
+  }
+  window.showSection = function(name) {
+    orig.call(this, name);
+    if (name === 'growth') loadGrowthChart();
+  };
+}
+_growthHookTab();
+
+// ── Завантаження даних ───────────────────────────────────────
+window.loadGrowthChart = function() {
+  google.script.run
+    .withSuccessHandler(_onGrowthData)
+    .withFailureHandler(e => console.warn('Growth load error:', e))
+    .getGrowthChartData();
+};
+
+function _onGrowthData(res) {
+  _growthPoints = (res && res.points) ? res.points : [];
+  _renderGrowthChart();
+  _renderGrowthTable();
+  _updateGrowthChips();
+}
+
+// ── Комбінований графік ──────────────────────────────────────
+function _renderGrowthChart() {
+  const pts = _growthPoints;
+  const wrap = document.getElementById('growthChartCard');
+  const empty = document.getElementById('growthEmpty');
+
+  if (!pts.length) {
+    wrap.style.display  = 'none';
+    empty.style.display = 'block';
+    return;
+  }
+  wrap.style.display  = 'block';
+  empty.style.display = 'none';
+
+  const canvas = document.getElementById('growthCanvas');
+  const ctx    = canvas.getContext('2d');
+
+  // Resize canvas to device pixel ratio
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = canvas.parentElement.clientWidth - 20;
+  const cssH = 200;
+  canvas.width  = cssW * dpr;
+  canvas.height = cssH * dpr;
+  canvas.style.width  = cssW + 'px';
+  canvas.style.height = cssH + 'px';
+  ctx.scale(dpr, dpr);
+
+  const W = cssW, H = cssH;
+  const PAD = { top: 20, right: 30, bottom: 30, left: 36 };
+  const plotW = W - PAD.left - PAD.right;
+  const plotH = H - PAD.top  - PAD.bottom;
+
+  const labels  = pts.map(p => p.age + ' міс');
+  const weights = pts.map(p => p.weight);
+  const heights = pts.map(p => p.height);
+
+  const wMin = Math.min(...weights.filter(v => v !== null)) * 0.92;
+  const wMax = Math.max(...weights.filter(v => v !== null)) * 1.08;
+  const hMin = Math.min(...heights.filter(v => v !== null)) * 0.96;
+  const hMax = Math.max(...heights.filter(v => v !== null)) * 1.04;
+
+  const n = pts.length;
+  const barW  = Math.max(6, Math.min(28, (plotW / n) * 0.55));
+
+  function xPos(i)  { return PAD.left + (i / Math.max(n - 1, 1)) * plotW; }
+  function yWeight(v) { return PAD.top + plotH - ((v - wMin) / (wMax - wMin)) * plotH; }
+  function yHeight(v) { return PAD.top + plotH - ((v - hMin) / (hMax - hMin)) * plotH; }
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Grid
+  ctx.strokeStyle = 'rgba(255,255,255,.05)';
+  ctx.lineWidth   = 1;
+  for (let g = 0; g <= 4; g++) {
+    const y = PAD.top + (g / 4) * plotH;
+    ctx.beginPath(); ctx.moveTo(PAD.left, y); ctx.lineTo(W - PAD.right, y); ctx.stroke();
+  }
+
+  // === Стовпці — вага ===
+  pts.forEach((p, i) => {
+    if (p.weight === null) return;
+    const x = (n === 1)
+      ? PAD.left + plotW / 2
+      : PAD.left + (i / (n - 1)) * plotW;
+    const yB = PAD.top + plotH;
+    const yT = yWeight(p.weight);
+    const bh  = yB - yT;
+
+    // Фон
+    ctx.fillStyle = 'rgba(255,183,3,.15)';
+    ctx.beginPath();
+    ctx.roundRect
+      ? ctx.roundRect(x - barW / 2, yT, barW, bh, 3)
+      : ctx.rect(x - barW / 2, yT, barW, bh);
+    ctx.fill();
+
+    // Заливка з градієнтом
+    const grad = ctx.createLinearGradient(0, yT, 0, yB);
+    grad.addColorStop(0,   'rgba(255,183,3,.85)');
+    grad.addColorStop(1,   'rgba(255,183,3,.30)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect
+      ? ctx.roundRect(x - barW / 2, yT, barW, bh, 3)
+      : ctx.rect(x - barW / 2, yT, barW, bh);
+    ctx.fill();
+
+    // Значення зверху стовпця
+    ctx.fillStyle = 'rgba(255,183,3,.9)';
+    ctx.font = 'bold 9px Nunito, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(p.weight + '', x, yT - 4);
+  });
+
+  // === Крива — ріст ===
+  const validH = pts.filter(p => p.height !== null);
+  if (validH.length > 1) {
+    // Тінь під кривою
+    ctx.beginPath();
+    validH.forEach((p, vi) => {
+      const i = pts.indexOf(p);
+      const x = (n === 1) ? PAD.left + plotW / 2 : PAD.left + (i / (n - 1)) * plotW;
+      const y = yHeight(p.height);
+      if (vi === 0) ctx.moveTo(x, y);
+      else {
+        const pi  = pts.indexOf(validH[vi - 1]);
+        const px  = (n === 1) ? PAD.left + plotW / 2 : PAD.left + (pi / (n - 1)) * plotW;
+        const py  = yHeight(validH[vi - 1].height);
+        const cpx = (px + x) / 2;
+        ctx.bezierCurveTo(cpx, py, cpx, y, x, y);
+      }
+    });
+    const lastI = pts.indexOf(validH[validH.length - 1]);
+    const lastX = (n === 1) ? PAD.left + plotW / 2 : PAD.left + (lastI / (n - 1)) * plotW;
+    ctx.lineTo(lastX, PAD.top + plotH);
+    ctx.lineTo(PAD.left + (pts.indexOf(validH[0]) / Math.max(n - 1, 1)) * plotW, PAD.top + plotH);
+    ctx.closePath();
+    const areaGrad = ctx.createLinearGradient(0, PAD.top, 0, PAD.top + plotH);
+    areaGrad.addColorStop(0,   'rgba(33,158,188,.18)');
+    areaGrad.addColorStop(1,   'rgba(33,158,188,.01)');
+    ctx.fillStyle = areaGrad;
+    ctx.fill();
+
+    // Лінія
+    ctx.beginPath();
+    ctx.strokeStyle = '#219EBC';
+    ctx.lineWidth   = 2.5;
+    ctx.lineJoin    = 'round';
+    validH.forEach((p, vi) => {
+      const i  = pts.indexOf(p);
+      const x  = (n === 1) ? PAD.left + plotW / 2 : PAD.left + (i / (n - 1)) * plotW;
+      const y  = yHeight(p.height);
+      if (vi === 0) ctx.moveTo(x, y);
+      else {
+        const pi  = pts.indexOf(validH[vi - 1]);
+        const px  = (n === 1) ? PAD.left + plotW / 2 : PAD.left + (pi / (n - 1)) * plotW;
+        const py  = yHeight(validH[vi - 1].height);
+        const cpx = (px + x) / 2;
+        ctx.bezierCurveTo(cpx, py, cpx, y, x, y);
+      }
+    });
+    ctx.stroke();
+
+    // Точки та значення
+    validH.forEach((p, vi) => {
+      const i = pts.indexOf(p);
+      const x = (n === 1) ? PAD.left + plotW / 2 : PAD.left + (i / (n - 1)) * plotW;
+      const y = yHeight(p.height);
+      ctx.beginPath();
+      ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle   = '#219EBC';
+      ctx.fill();
+      ctx.strokeStyle = '#0a1628';
+      ctx.lineWidth   = 1.5;
+      ctx.stroke();
+      // Значення ростy
+      ctx.fillStyle = 'rgba(33,158,188,.95)';
+      ctx.font = 'bold 9px Nunito, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.height + '', x, y - 8);
+    });
+  }
+
+  // X-мітки
+  ctx.fillStyle = 'rgba(255,255,255,.35)';
+  ctx.font = '9px Nunito, sans-serif';
+  ctx.textAlign = 'center';
+  pts.forEach((p, i) => {
+    const x = (n === 1) ? PAD.left + plotW / 2 : PAD.left + (i / (n - 1)) * plotW;
+    ctx.fillText(p.age + ' міс', x, H - 6);
+  });
+}
+
+// ── Останні показники (chips) ────────────────────────────────
+function _updateGrowthChips() {
+  const lastRow = document.getElementById('growthLastRow');
+  if (!_growthPoints.length) { lastRow.style.display = 'none'; return; }
+
+  const last = _growthPoints[_growthPoints.length - 1];
+  document.getElementById('growthLastH').textContent    = last.height ?? '—';
+  document.getElementById('growthLastW').textContent    = last.weight ?? '—';
+  document.getElementById('growthLastHead').textContent = last.head   ?? '—';
+  lastRow.style.display = 'flex';
+}
+
+// ── Таблиця ──────────────────────────────────────────────────
+function _renderGrowthTable() {
+  const card = document.getElementById('growthTableCard');
+  const tbody = document.getElementById('growthTbody');
+  if (!_growthPoints.length) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  tbody.innerHTML = _growthPoints.map(p => `
+    <tr>
+      <td>${p.age || '—'}</td>
+      <td class="td-height">${p.height ?? '—'}</td>
+      <td class="td-weight">${p.weight ?? '—'}</td>
+      <td>${p.head ?? '—'}</td>
+      <td style="color:var(--soft);font-size:10px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.note || ''}</td>
+    </tr>`).join('');
+}
+
+// ── Тогл форми ───────────────────────────────────────────────
+window.toggleGrowthForm = function() {
+  const f = document.getElementById('growthAddForm');
+  const ic = document.getElementById('growthFormIcon');
+  const open = f.style.display === 'none';
+  f.style.display  = open ? 'block' : 'none';
+  ic.textContent   = open ? '▲' : '▼';
+};
+
+// ── Збереження виміру ────────────────────────────────────────
+window.saveGrowthMeasure = function() {
+  const h    = parseFloat(document.getElementById('growthH').value)    || null;
+  const w    = parseFloat(document.getElementById('growthW').value)    || null;
+  const head = parseFloat(document.getElementById('growthHead').value) || null;
+  const age  = parseInt(document.getElementById('growthAge').value)    || null;
+  const note = document.getElementById('growthNote').value.trim();
+
+  if (!h && !w) { alert('Введіть ріст або вагу'); return; }
+
+  // Ім'я дитини — беремо з поля налаштувань якщо є
+  const nameEl = document.getElementById('childName');
+  const name   = (nameEl && nameEl.value.trim()) || 'Маленький Герой';
+
+  const btn = document.querySelector('.growth-save-btn');
+  btn.textContent = '⏳ Збереження...';
+  btn.disabled = true;
+
+  google.script.run
+    .withSuccessHandler(() => {
+      btn.textContent = '✅ Збережено!';
+      btn.disabled    = false;
+      setTimeout(() => { btn.textContent = '💾 Зберегти вимір'; }, 2000);
+      // Очищаємо поля
+      ['growthH','growthW','growthHead','growthAge','growthNote']
+        .forEach(id => { document.getElementById(id).value = ''; });
+      // Оновлюємо графік
+      loadGrowthChart();
+    })
+    .withFailureHandler(e => {
+      alert('Помилка: ' + e.message);
+      btn.textContent = '💾 Зберегти вимір';
+      btn.disabled    = false;
+    })
+    .saveMeasurement({
+      timestamp : Date.now(),
+      childName : name,
+      ageMonths : age,
+      height    : h,
+      weight    : w,
+      head      : head,
+      note      : note
+    });
+};
+
+// ── Перша завантаження якщо вкладка вже активна ─────────────
+if (document.getElementById('sec-growth') &&
+    document.getElementById('sec-growth').classList.contains('active')) {
+  loadGrowthChart();
+}
+
+})(); // end IIFE
+</script>

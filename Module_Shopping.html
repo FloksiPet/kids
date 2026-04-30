@@ -1,0 +1,700 @@
+<!-- ══ MODULE: Shopping — Покупки + Пакунок малюка ════════════════
+     Підключення: 'Shopping' в ACTIVE_MODULES
+     Вкладки: showSection('shopping') / showSection('babyprep')
+     ════════════════════════════════════════════════════════════ -->
+<style>
+/* ── Таби всередині секції ──────────────────────────────────── */
+.shop-inner-tabs {
+  display:flex; gap:6px; margin-bottom:14px;
+}
+.shop-inner-tab {
+  flex:1; padding:8px; border-radius:10px; border:none;
+  cursor:pointer; font-family:'Nunito',sans-serif;
+  font-size:12px; font-weight:700; transition:var(--tr);
+  background:rgba(255,255,255,.05); color:var(--soft);
+}
+.shop-inner-tab.active {
+  background:rgba(33,158,188,.20); color:var(--sky);
+}
+
+/* ── Картка покупки ─────────────────────────────────────────── */
+.shop-item {
+  display:flex; align-items:center; gap:10px;
+  padding:10px 12px;
+  border-bottom:1px solid rgba(255,255,255,.04);
+  transition:var(--tr);
+}
+.shop-item:last-child { border-bottom:none; }
+.shop-item.status-beру  { opacity:.75; }
+.shop-item.status-куплено { opacity:.40; text-decoration:line-through; }
+
+.shop-prio-dot {
+  width:8px; height:8px; border-radius:50%; flex-shrink:0;
+}
+.prio-1 { background:#FF6B6B; }
+.prio-2 { background:#FFB703; }
+.prio-3 { background:#FFD166; }
+.prio-4 { background:#70C947; }
+
+.shop-name {
+  flex:1; font-size:13px; font-weight:600; color:var(--text);
+  min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.shop-meta {
+  font-size:10px; color:var(--soft); margin-top:2px;
+}
+.shop-qty-badge {
+  font-size:11px; font-weight:700; color:var(--soft);
+  background:rgba(255,255,255,.07); border-radius:6px;
+  padding:2px 7px; flex-shrink:0;
+}
+
+/* ── Кнопки статусу ─────────────────────────────────────────── */
+.shop-status-btn {
+  border:none; border-radius:8px; cursor:pointer;
+  font-family:'Nunito',sans-serif; font-size:11px; font-weight:700;
+  padding:5px 9px; transition:var(--tr); flex-shrink:0;
+  white-space:nowrap;
+}
+.shop-status-btn:active { transform:scale(.95); }
+.btn-take   { background:rgba(255,183,3,.15);  color:#FFB703; }
+.btn-bought { background:rgba(112,201,71,.15); color:var(--grass); }
+.btn-undo   { background:rgba(255,255,255,.07);color:var(--soft); }
+
+/* ── Джерело-іконка ─────────────────────────────────────────── */
+.shop-source {
+  font-size:10px; opacity:.5; flex-shrink:0;
+}
+
+/* ── Категорія-заголовок ────────────────────────────────────── */
+.shop-cat-header {
+  font-family:'Unbounded',sans-serif; font-size:10px;
+  font-weight:700; color:var(--soft);
+  padding:10px 12px 4px; letter-spacing:.04em;
+  text-transform:uppercase;
+  border-bottom:1px solid rgba(255,255,255,.05);
+}
+
+/* ── Форма додавання ────────────────────────────────────────── */
+.shop-add-grid {
+  display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;
+}
+.shop-lbl { font-size:10px; color:var(--soft); margin-bottom:3px; }
+.shop-inp {
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.10);
+  border-radius:8px; padding:7px 10px;
+  color:var(--text); font-family:'Nunito',sans-serif;
+  font-size:12px; outline:none; width:100%; box-sizing:border-box;
+}
+.shop-inp:focus { border-color:var(--sky); }
+.shop-inp-full  { grid-column:1/-1; }
+.shop-add-btn {
+  width:100%; padding:10px; border-radius:10px; border:none;
+  cursor:pointer; font-family:'Nunito',sans-serif;
+  font-size:13px; font-weight:700;
+  background:rgba(33,158,188,.20); color:var(--sky);
+  transition:var(--tr); margin-top:2px;
+}
+.shop-add-btn:active { transform:scale(.98); }
+
+/* ── Статистика ─────────────────────────────────────────────── */
+.shop-stats-row {
+  display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;
+}
+.shop-stat-chip {
+  flex:1; min-width:70px;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:10px; padding:8px 10px; text-align:center;
+}
+.shop-stat-chip .val {
+  font-family:'Unbounded',sans-serif; font-size:16px;
+  font-weight:700; color:var(--text);
+}
+.shop-stat-chip .lbl { font-size:10px; color:var(--soft); margin-top:2px; }
+
+/* ── BabyPrep ───────────────────────────────────────────────── */
+.bp-category-block { margin-bottom:10px; }
+
+.bp-cat-header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 14px;
+  background:rgba(255,255,255,.04);
+  border-radius:12px 12px 0 0;
+  cursor:pointer;
+  border:1px solid rgba(255,255,255,.06);
+  border-bottom:none;
+}
+.bp-cat-header.collapsed {
+  border-radius:12px;
+  border-bottom:1px solid rgba(255,255,255,.06);
+}
+.bp-cat-name {
+  font-family:'Unbounded',sans-serif; font-size:11px;
+  font-weight:700; color:var(--text);
+}
+.bp-cat-progress {
+  font-size:11px; color:var(--soft); font-weight:700;
+}
+
+/* Прогрес-бар */
+.bp-progress-bar-wrap {
+  height:4px; border-radius:0;
+  background:rgba(255,255,255,.06);
+  overflow:hidden;
+}
+.bp-progress-bar-wrap.last { border-radius:0 0 12px 12px; }
+.bp-progress-fill {
+  height:100%; border-radius:2px;
+  background:linear-gradient(90deg,var(--sky),var(--grass));
+  transition:width .4s ease;
+}
+
+.bp-items-wrap {
+  border:1px solid rgba(255,255,255,.06);
+  border-top:none;
+  border-radius:0 0 12px 12px;
+  overflow:hidden;
+}
+
+.bp-item {
+  display:flex; align-items:center; gap:10px;
+  padding:9px 14px;
+  border-bottom:1px solid rgba(255,255,255,.04);
+  transition:background .15s;
+}
+.bp-item:last-child { border-bottom:none; }
+.bp-item.have-yes { background:rgba(112,201,71,.04); }
+
+.bp-check {
+  width:20px; height:20px; border-radius:6px;
+  border:2px solid rgba(255,255,255,.15);
+  cursor:pointer; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  transition:var(--tr); background:transparent;
+}
+.bp-check.checked {
+  background:var(--grass); border-color:var(--grass);
+}
+.bp-check.checked::after { content:'✓'; color:#fff; font-size:12px; font-weight:900; }
+
+.bp-item-name {
+  flex:1; font-size:12px; color:var(--text); line-height:1.4;
+}
+.bp-item-note { font-size:10px; color:var(--soft); margin-top:1px; }
+.bp-item-prio { font-size:10px; flex-shrink:0; }
+
+/* ── Загальний прогрес BabyPrep ─────────────────────────────── */
+.bp-total-bar-wrap {
+  background:var(--card2); border-radius:14px;
+  padding:14px 16px; margin-bottom:12px;
+  border:1px solid rgba(255,255,255,.06);
+}
+.bp-total-label {
+  display:flex; justify-content:space-between; align-items:center;
+  margin-bottom:8px;
+}
+.bp-total-title {
+  font-family:'Unbounded',sans-serif; font-size:11px;
+  font-weight:700; color:var(--text);
+}
+.bp-total-pct {
+  font-family:'Unbounded',sans-serif; font-size:16px;
+  font-weight:700; color:var(--sky);
+}
+.bp-total-bar {
+  height:8px; border-radius:4px;
+  background:rgba(255,255,255,.07); overflow:hidden;
+}
+.bp-total-bar-fill {
+  height:100%; border-radius:4px;
+  background:linear-gradient(90deg,var(--sky) 0%,var(--grass) 100%);
+  transition:width .5s ease;
+}
+.bp-total-sub {
+  font-size:11px; color:var(--soft); margin-top:6px; text-align:right;
+}
+
+/* ── Sync кнопка ─────────────────────────────────────────────── */
+.bp-sync-btn {
+  width:100%; padding:9px; border-radius:10px; border:none;
+  cursor:pointer; font-family:'Nunito',sans-serif;
+  font-size:12px; font-weight:700;
+  background:rgba(255,183,3,.15); color:#FFB703;
+  transition:var(--tr); margin-bottom:10px;
+}
+.bp-sync-btn:active { transform:scale(.98); }
+
+/* ── Порожній стан ───────────────────────────────────────────── */
+.shop-empty {
+  text-align:center; padding:24px 10px;
+  color:var(--soft); font-size:13px;
+}
+</style>
+
+<!-- ══ HTML: Shopping ════════════════════════════════════════════ -->
+<div class="section" id="sec-shopping">
+  <div class="section-title">🛒 Покупки</div>
+
+  <!-- Статистика -->
+  <div class="shop-stats-row" id="shopStatsRow">
+    <div class="shop-stat-chip">
+      <div class="val" id="shopStatNeed">—</div>
+      <div class="lbl">Потрібно</div>
+    </div>
+    <div class="shop-stat-chip">
+      <div class="val" id="shopStatTake">—</div>
+      <div class="lbl">Беруть</div>
+    </div>
+    <div class="shop-stat-chip">
+      <div class="val" id="shopStatBought">—</div>
+      <div class="lbl">Куплено</div>
+    </div>
+  </div>
+
+  <!-- Форма додавання -->
+  <div class="card" style="border-color:rgba(33,158,188,.20); margin-bottom:10px">
+    <div class="card-title" style="cursor:pointer" onclick="toggleShopForm()">
+      ➕ Додати покупку
+      <span id="shopFormIcon" style="float:right">▼</span>
+    </div>
+    <div id="shopAddForm" style="display:none; margin-top:10px">
+      <div class="shop-add-grid">
+        <div class="shop-inp-full">
+          <div class="shop-lbl">Назва *</div>
+          <input class="shop-inp" id="shopName" placeholder="напр. Підгузки Pampers">
+        </div>
+        <div>
+          <div class="shop-lbl">Категорія</div>
+          <input class="shop-inp" id="shopCat" list="shopCatList" placeholder="Аптека, Супермаркет...">
+          <datalist id="shopCatList">
+            <option>🧷 Підгузки</option><option>💊 Ліки</option>
+            <option>🍼 Годування</option><option>👶 Одяг</option>
+            <option>🛁 Купання</option><option>🛒 Супермаркет</option>
+            <option>📦 Інше</option>
+          </datalist>
+        </div>
+        <div>
+          <div class="shop-lbl">Кількість</div>
+          <input class="shop-inp" id="shopQty" placeholder="напр. 2 уп.">
+        </div>
+        <div class="shop-inp-full">
+          <div class="shop-lbl">Пріоритет</div>
+          <select class="shop-inp" id="shopPrio">
+            <option value="1">🔴 Терміново</option>
+            <option value="2">🟠 Високий</option>
+            <option value="3" selected>🟡 Середній</option>
+            <option value="4">🟢 Низький</option>
+          </select>
+        </div>
+        <div class="shop-inp-full">
+          <div class="shop-lbl">Нотатка</div>
+          <input class="shop-inp" id="shopNote" placeholder="бренд, розмір...">
+        </div>
+      </div>
+      <button class="shop-add-btn" onclick="saveShopItem()">💾 Додати до списку</button>
+    </div>
+  </div>
+
+  <!-- Список покупок -->
+  <div class="card" id="shopListCard" style="padding:0; overflow:hidden">
+    <div id="shopList">
+      <div class="shop-empty">⏳ Завантаження...</div>
+    </div>
+  </div>
+
+  <!-- Очистити куплені -->
+  <button class="bp-sync-btn" style="background:rgba(255,107,107,.12);color:var(--danger);margin-top:10px"
+    onclick="clearBought()">🗑 Видалити куплені</button>
+</div>
+
+<!-- ══ HTML: BabyPrep ════════════════════════════════════════════ -->
+<div class="section" id="sec-babyprep">
+  <div class="section-title">🍼 Пакунок малюка</div>
+
+  <!-- Загальний прогрес -->
+  <div class="bp-total-bar-wrap">
+    <div class="bp-total-label">
+      <div class="bp-total-title">Готовність</div>
+      <div class="bp-total-pct" id="bpTotalPct">0%</div>
+    </div>
+    <div class="bp-total-bar">
+      <div class="bp-total-bar-fill" id="bpTotalFill" style="width:0%"></div>
+    </div>
+    <div class="bp-total-sub" id="bpTotalSub">0 з 0 позицій</div>
+  </div>
+
+  <!-- Перенести в покупки -->
+  <button class="bp-sync-btn" onclick="syncBabyToShop()">
+    🛒 Перенести «нема» в список покупок
+  </button>
+
+  <!-- Форма додавання кастомної позиції -->
+  <div class="card" style="border-color:rgba(255,183,3,.20); margin-bottom:10px">
+    <div class="card-title" style="cursor:pointer" onclick="toggleBpForm()">
+      ➕ Додати свою позицію
+      <span id="bpFormIcon" style="float:right">▼</span>
+    </div>
+    <div id="bpAddForm" style="display:none; margin-top:10px">
+      <div class="shop-add-grid">
+        <div class="shop-inp-full">
+          <div class="shop-lbl">Назва *</div>
+          <input class="shop-inp" id="bpNewName" placeholder="напр. Слінг">
+        </div>
+        <div>
+          <div class="shop-lbl">Категорія</div>
+          <input class="shop-inp" id="bpNewCat" list="bpCatList" placeholder="📦 Інше">
+          <datalist id="bpCatList">
+            <option>📄 Документи</option><option>👩 Для мами</option>
+            <option>👶 Одяг</option><option>🛁 Купання</option>
+            <option>💊 Аптечка</option><option>🍼 Годування</option>
+            <option>🛏 Сон</option><option>🚼 Прогулянки</option>
+            <option>🧷 Підгузки</option><option>📦 Інше</option>
+          </datalist>
+        </div>
+        <div>
+          <div class="shop-lbl">Пріоритет</div>
+          <select class="shop-inp" id="bpNewPrio">
+            <option value="1">🔴 Обов'язково</option>
+            <option value="2">🟠 Важливо</option>
+            <option value="3" selected>🟡 Бажано</option>
+            <option value="4">🟢 Опційно</option>
+          </select>
+        </div>
+        <div class="shop-inp-full">
+          <div class="shop-lbl">Нотатка</div>
+          <input class="shop-inp" id="bpNewNote" placeholder="кількість, розмір, бренд...">
+        </div>
+      </div>
+      <button class="shop-add-btn" style="background:rgba(255,183,3,.18);color:#FFB703"
+        onclick="saveBpItem()">💾 Додати позицію</button>
+    </div>
+  </div>
+
+  <!-- Категорії з прогресом -->
+  <div id="bpCategoryList">
+    <div class="shop-empty">⏳ Завантаження...</div>
+  </div>
+</div>
+
+<!-- ══ SCRIPT ══════════════════════════════════════════════════════ -->
+<script>
+(function(){
+'use strict';
+
+let _shopItems = [];
+let _bpItems   = [];
+let _bpStats   = {};
+
+// ── Хук showSection ─────────────────────────────────────────────
+(function hookTab(){
+  const orig = window.showSection;
+  if (typeof orig !== 'function'){ setTimeout(hookTab,200); return; }
+  window.showSection = function(name){
+    orig.call(this, name);
+    if (name === 'shopping')  loadShop();
+    if (name === 'babyprep')  loadBabyPrep();
+  };
+})();
+
+// ══ SHOPPING ════════════════════════════════════════════════════
+
+window.loadShop = function(){
+  google.script.run
+    .withSuccessHandler(_onShopData)
+    .withFailureHandler(e => console.warn('Shop load:', e))
+    .getShoppingList();
+};
+
+function _onShopData(res){
+  _shopItems = (res && res.items) || [];
+  _renderShopStats();
+  _renderShopList();
+}
+
+function _renderShopStats(){
+  const need   = _shopItems.filter(i=>i.status==='потрібно').length;
+  const taking = _shopItems.filter(i=>i.status==='беру').length;
+  const bought = _shopItems.filter(i=>i.status==='куплено').length;
+  document.getElementById('shopStatNeed').textContent   = need;
+  document.getElementById('shopStatTake').textContent   = taking;
+  document.getElementById('shopStatBought').textContent = bought;
+}
+
+function _renderShopList(){
+  const c = document.getElementById('shopList');
+  if (!_shopItems.length){
+    c.innerHTML = '<div class="shop-empty">🛒 Список порожній — все куплено!</div>';
+    return;
+  }
+
+  // Групуємо за категорією (зберігаємо порядок пріоритету)
+  const cats = {};
+  _shopItems.forEach(it => {
+    if (!cats[it.category]) cats[it.category] = [];
+    cats[it.category].push(it);
+  });
+
+  c.innerHTML = Object.entries(cats).map(([cat, items]) => `
+    <div class="shop-cat-header">${cat}</div>
+    ${items.map(it => _shopItemHTML(it)).join('')}
+  `).join('');
+}
+
+function _shopItemHTML(it){
+  const prioClass = 'prio-' + (it.priority||3);
+  const statusClass = 'status-' + it.status;
+  const sourceIcon = {вручну:'✏️', ліки:'💊', babyprep:'🍼'}[it.source] || '';
+
+  let btns = '';
+  if (it.status === 'потрібно'){
+    btns = `<button class="shop-status-btn btn-take"
+      onclick="shopSetStatus('${it.id}','беру')">Беру</button>`;
+  } else if (it.status === 'беру'){
+    btns = `
+      <button class="shop-status-btn btn-bought"
+        onclick="shopSetStatus('${it.id}','куплено')">✓ Куплено</button>
+      <button class="shop-status-btn btn-undo"
+        onclick="shopSetStatus('${it.id}','потрібно')">↩</button>`;
+  }
+
+  const qty = it.qty && it.qty !== '1' ? it.qty + (it.unit?' '+it.unit:'') : '';
+
+  return `<div class="shop-item ${statusClass}" id="shopitem_${it.id}">
+    <div class="shop-prio-dot ${prioClass}"></div>
+    <div style="flex:1;min-width:0">
+      <div class="shop-name">${it.name}</div>
+      ${it.note ? `<div class="shop-meta">${it.note}</div>` : ''}
+    </div>
+    ${qty ? `<div class="shop-qty-badge">${qty}</div>` : ''}
+    <div class="shop-source">${sourceIcon}</div>
+    <div style="display:flex;gap:4px;flex-shrink:0">${btns}</div>
+  </div>`;
+}
+
+window.shopSetStatus = function(id, status){
+  // Оптимістичне оновлення
+  const it = _shopItems.find(i=>i.id===id);
+  if (it){ it.status = status; _renderShopList(); _renderShopStats(); }
+
+  google.script.run
+    .withSuccessHandler(()=>{})
+    .withFailureHandler(e=>{ alert('Помилка: '+e.message); loadShop(); })
+    .updateShoppingStatus(id, status);
+};
+
+window.clearBought = function(){
+  if (!confirm('Видалити всі куплені позиції?')) return;
+  google.script.run
+    .withSuccessHandler(r=>{
+      const msg = r && r.removed ? `Видалено ${r.removed} позицій` : 'Готово';
+      alert(msg);
+      loadShop();
+    })
+    .withFailureHandler(e=>alert('Помилка: '+e.message))
+    .clearBoughtItems();
+};
+
+// ── Форма Shopping ───────────────────────────────────────────────
+window.toggleShopForm = function(){
+  const f = document.getElementById('shopAddForm');
+  const ic = document.getElementById('shopFormIcon');
+  const open = f.style.display==='none';
+  f.style.display = open ? 'block' : 'none';
+  ic.textContent  = open ? '▲' : '▼';
+};
+
+window.saveShopItem = function(){
+  const name = document.getElementById('shopName').value.trim();
+  if (!name){ alert('Введіть назву'); return; }
+
+  const data = {
+    name     : name,
+    category : document.getElementById('shopCat').value.trim()  || '📦 Інше',
+    qty      : document.getElementById('shopQty').value.trim()  || '1',
+    priority : parseInt(document.getElementById('shopPrio').value) || 3,
+    note     : document.getElementById('shopNote').value.trim(),
+    source   : 'вручну'
+  };
+
+  const btn = document.querySelector('.shop-add-btn');
+  btn.textContent = '⏳...'; btn.disabled = true;
+
+  google.script.run
+    .withSuccessHandler(()=>{
+      btn.textContent = '✅ Додано!'; btn.disabled = false;
+      setTimeout(()=>{ btn.textContent='💾 Додати до списку'; },1800);
+      ['shopName','shopCat','shopQty','shopNote'].forEach(id=>{
+        document.getElementById(id).value='';
+      });
+      document.getElementById('shopPrio').value='3';
+      document.getElementById('shopAddForm').style.display='none';
+      document.getElementById('shopFormIcon').textContent='▼';
+      loadShop();
+    })
+    .withFailureHandler(e=>{
+      alert('Помилка: '+e.message);
+      btn.textContent='💾 Додати до списку'; btn.disabled=false;
+    })
+    .addShoppingItem(data);
+};
+
+// ══ BABYPREP ════════════════════════════════════════════════════
+
+window.loadBabyPrep = function(){
+  google.script.run
+    .withSuccessHandler(_onBpData)
+    .withFailureHandler(e=>console.warn('BabyPrep load:', e))
+    .getBabyPrep();
+};
+
+function _onBpData(res){
+  _bpItems = (res && res.items) || [];
+  _bpStats = (res && res.stats) || {};
+  _renderBpProgress();
+  _renderBpCategories();
+}
+
+function _renderBpProgress(){
+  const total = _bpItems.length;
+  const have  = _bpItems.filter(i=>i.have).length;
+  const pct   = total ? Math.round(have/total*100) : 0;
+
+  document.getElementById('bpTotalPct').textContent  = pct + '%';
+  document.getElementById('bpTotalFill').style.width = pct + '%';
+  document.getElementById('bpTotalSub').textContent  =
+    have + ' з ' + total + ' позицій готово';
+}
+
+function _renderBpCategories(){
+  const c = document.getElementById('bpCategoryList');
+  if (!_bpItems.length){
+    c.innerHTML = '<div class="shop-empty">Немає даних</div>';
+    return;
+  }
+
+  // Групуємо
+  const cats = {};
+  _bpItems.forEach(it=>{
+    if (!cats[it.category]) cats[it.category]=[];
+    cats[it.category].push(it);
+  });
+
+  c.innerHTML = Object.entries(cats).map(([cat, items])=>{
+    const st   = _bpStats[cat] || { total:items.length, have:items.filter(i=>i.have).length };
+    const pct  = st.total ? Math.round(st.have/st.total*100) : 0;
+    const catId = 'bpcat_' + cat.replace(/[^a-zA-Zа-яА-Я0-9]/g,'_');
+
+    return `
+    <div class="bp-category-block">
+      <div class="bp-cat-header" id="${catId}_hdr" onclick="toggleBpCat('${catId}')">
+        <div class="bp-cat-name">${cat}</div>
+        <div class="bp-cat-progress">${st.have}/${st.total} · ${pct}%</div>
+      </div>
+      <div class="bp-progress-bar-wrap">
+        <div class="bp-progress-fill" style="width:${pct}%"></div>
+      </div>
+      <div class="bp-items-wrap" id="${catId}_items">
+        ${items.map(it => _bpItemHTML(it)).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function _bpItemHTML(it){
+  const prioLabel = {1:'🔴',2:'🟠',3:'🟡',4:'🟢'}[it.priority]||'';
+  return `<div class="bp-item ${it.have?'have-yes':''}" id="bpitem_${it.id}">
+    <div class="bp-check ${it.have?'checked':''}" onclick="bpToggle('${it.id}',${!it.have})"></div>
+    <div style="flex:1;min-width:0">
+      <div class="bp-item-name">${it.name}</div>
+      ${it.note?`<div class="bp-item-note">${it.note}</div>`:''}
+    </div>
+    <div class="bp-item-prio">${prioLabel}</div>
+  </div>`;
+}
+
+window.bpToggle = function(id, have){
+  // Оптимістичне оновлення
+  const it = _bpItems.find(i=>i.id===id);
+  if (it){ it.have=have; _renderBpProgress(); _renderBpCategories(); }
+
+  google.script.run
+    .withSuccessHandler(()=>{})
+    .withFailureHandler(e=>{ alert('Помилка: '+e.message); loadBabyPrep(); })
+    .updateBabyItem(id, have);
+};
+
+window.toggleBpCat = function(catId){
+  const wrap = document.getElementById(catId+'_items');
+  const hdr  = document.getElementById(catId+'_hdr');
+  if (!wrap) return;
+  const hidden = wrap.style.display==='none';
+  wrap.style.display = hidden ? 'block' : 'none';
+  hdr.classList.toggle('collapsed', !hidden);
+};
+
+window.syncBabyToShop = function(){
+  const btn = document.querySelector('.bp-sync-btn');
+  btn.textContent='⏳ Переносимо...'; btn.disabled=true;
+  google.script.run
+    .withSuccessHandler(r=>{
+      btn.textContent='🛒 Перенести «нема» в список покупок';
+      btn.disabled=false;
+      const msg = r && r.added
+        ? `Додано ${r.added} позицій до списку покупок`
+        : 'Нових позицій не додано (всі вже є або все куплено)';
+      alert(msg);
+    })
+    .withFailureHandler(e=>{
+      btn.textContent='🛒 Перенести «нема» в список покупок';
+      btn.disabled=false;
+      alert('Помилка: '+e.message);
+    })
+    .syncBabyPrepToShopping();
+};
+
+// ── Форма BabyPrep ───────────────────────────────────────────────
+window.toggleBpForm = function(){
+  const f=document.getElementById('bpAddForm');
+  const ic=document.getElementById('bpFormIcon');
+  const open=f.style.display==='none';
+  f.style.display=open?'block':'none';
+  ic.textContent=open?'▲':'▼';
+};
+
+window.saveBpItem = function(){
+  const name=document.getElementById('bpNewName').value.trim();
+  if (!name){ alert('Введіть назву'); return; }
+  const data={
+    name, have:false,
+    category : document.getElementById('bpNewCat').value.trim()||'📦 Інше',
+    priority : parseInt(document.getElementById('bpNewPrio').value)||3,
+    note     : document.getElementById('bpNewNote').value.trim()
+  };
+  const btn=document.querySelector('[onclick="saveBpItem()"]');
+  btn.textContent='⏳...'; btn.disabled=true;
+  google.script.run
+    .withSuccessHandler(()=>{
+      btn.textContent='✅ Додано!'; btn.disabled=false;
+      setTimeout(()=>{ btn.textContent='💾 Додати позицію'; },1800);
+      ['bpNewName','bpNewCat','bpNewNote'].forEach(id=>{
+        document.getElementById(id).value='';
+      });
+      document.getElementById('bpNewPrio').value='3';
+      document.getElementById('bpAddForm').style.display='none';
+      document.getElementById('bpFormIcon').textContent='▼';
+      loadBabyPrep();
+    })
+    .withFailureHandler(e=>{ alert('Помилка: '+e.message); btn.textContent='💾 Додати позицію'; btn.disabled=false; })
+    .addBabyItem(data);
+};
+
+// ── Перша ініціалізація ──────────────────────────────────────────
+const secShop = document.getElementById('sec-shopping');
+const secBp   = document.getElementById('sec-babyprep');
+if (secShop && secShop.classList.contains('active')) loadShop();
+if (secBp   && secBp.classList.contains('active'))   loadBabyPrep();
+
+})();
+</script>

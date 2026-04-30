@@ -1,0 +1,540 @@
+<!-- ══ MODULE: Prescriptions — Рецепти / курси лікування ══════════
+     Підключення: 'Prescriptions' в ACTIVE_MODULES
+     Вкладка:     showSection('prescriptions')
+     ════════════════════════════════════════════════════════════ -->
+<style>
+/* ── Картка рецепту ─────────────────────────────────────────── */
+.rx-card {
+  background: var(--card2);
+  border: 1px solid rgba(255,107,107,.20);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  transition: var(--tr);
+}
+.rx-card.inactive {
+  opacity: .5;
+  border-color: rgba(255,255,255,.06);
+}
+.rx-card.has-shortage {
+  border-color: rgba(255,107,107,.55);
+  background: rgba(255,107,107,.04);
+}
+
+.rx-header { display:flex; align-items:flex-start; gap:10px; }
+.rx-icon   { font-size:26px; flex-shrink:0; }
+.rx-body   { flex:1; min-width:0; }
+.rx-name   {
+  font-family:'Unbounded',sans-serif; font-size:12px;
+  font-weight:700; color:var(--text); margin-bottom:4px;
+}
+.rx-meta   { font-size:11px; color:var(--soft); line-height:1.8; }
+
+/* ── Бейдж нестачі ──────────────────────────────────────────── */
+.rx-shortage-badge {
+  display:inline-flex; align-items:center; gap:5px;
+  background:rgba(255,107,107,.18); color:var(--danger);
+  border-radius:8px; padding:5px 10px;
+  font-size:11px; font-weight:700; margin-top:8px;
+}
+
+/* ── Часи прийому ───────────────────────────────────────────── */
+.rx-times-grid {
+  display:flex; flex-wrap:wrap; gap:6px;
+  margin-top:10px;
+}
+.rx-time-chip {
+  display:flex; align-items:center; gap:4px;
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:8px; padding:5px 10px;
+  font-size:12px; color:var(--text);
+  cursor:pointer; transition:var(--tr);
+}
+.rx-time-chip:active { transform:scale(.97); }
+.rx-time-chip input[type=time] {
+  background:none; border:none; outline:none;
+  color:var(--text); font-family:'Nunito',sans-serif;
+  font-size:12px; font-weight:700; cursor:pointer;
+  width:52px;
+}
+.rx-time-note {
+  font-size:10px; color:var(--soft); margin-top:2px;
+}
+
+/* ── Кнопки ─────────────────────────────────────────────────── */
+.rx-actions { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; }
+.rx-btn {
+  padding:6px 12px; border-radius:8px; border:none;
+  cursor:pointer; font-family:'Nunito',sans-serif;
+  font-size:11px; font-weight:700; transition:var(--tr);
+}
+.rx-btn:active { transform:scale(.97); }
+.rx-btn-stop { background:rgba(255,107,107,.15); color:var(--danger); }
+.rx-btn-edit { background:rgba(33,158,188,.15);  color:var(--sky); }
+.rx-btn-cal  { background:rgba(112,201,71,.15);  color:var(--grass); }
+
+/* ── Форма ──────────────────────────────────────────────────── */
+.rx-form-grid {
+  display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;
+}
+.rx-lbl  { font-size:10px; color:var(--soft); margin-bottom:3px; }
+.rx-inp  {
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.10);
+  border-radius:8px; padding:7px 10px;
+  color:var(--text); font-family:'Nunito',sans-serif;
+  font-size:12px; outline:none; width:100%; box-sizing:border-box;
+}
+.rx-inp:focus { border-color:var(--sky); }
+.rx-inp-full  { grid-column: 1 / -1; }
+
+/* ── Секція часів у формі ───────────────────────────────────── */
+.rx-times-section {
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:10px; padding:10px 12px;
+  margin-bottom:8px;
+}
+.rx-times-section-title {
+  font-size:11px; color:var(--soft); font-weight:700; margin-bottom:8px;
+}
+.rx-times-editor { display:flex; flex-direction:column; gap:6px; }
+.rx-time-row {
+  display:flex; align-items:center; gap:8px;
+}
+.rx-time-row-num {
+  font-size:11px; color:var(--soft); min-width:20px; text-align:right;
+}
+.rx-time-row input[type=time] {
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.10);
+  border-radius:8px; padding:6px 10px;
+  color:var(--text); font-family:'Nunito',sans-serif;
+  font-size:12px; outline:none;
+}
+.rx-time-row input[type=time]:focus { border-color:var(--sky); }
+.rx-time-row-note {
+  flex:1;
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.10);
+  border-radius:8px; padding:6px 8px;
+  color:var(--soft); font-family:'Nunito',sans-serif;
+  font-size:11px; outline:none;
+}
+.rx-time-row-note::placeholder { color:rgba(255,255,255,.2); }
+.rx-rebuild-hint {
+  font-size:10px; color:var(--soft); margin-top:4px; padding:0 2px;
+}
+
+/* ── Тег розкладу ───────────────────────────────────────────── */
+.rx-sched-tag {
+  display:inline-block; padding:2px 8px; border-radius:20px;
+  font-size:10px; font-weight:700;
+  background:rgba(33,158,188,.15); color:var(--sky);
+  margin-left:6px;
+}
+
+/* ── Shortage summary ───────────────────────────────────────── */
+.rx-shortage-banner {
+  background:rgba(255,107,107,.10);
+  border:1px solid rgba(255,107,107,.30);
+  border-radius:12px; padding:12px 14px;
+  margin-bottom:12px;
+}
+.rx-shortage-banner-title {
+  font-family:'Unbounded',sans-serif; font-size:11px;
+  font-weight:700; color:var(--danger); margin-bottom:8px;
+}
+.rx-shortage-item {
+  font-size:11px; color:var(--soft); margin-bottom:4px; line-height:1.6;
+}
+
+/* ── Кнопка збереження ──────────────────────────────────────── */
+.rx-save-btn {
+  width:100%; padding:10px; border-radius:10px; border:none;
+  cursor:pointer; font-family:'Nunito',sans-serif;
+  font-size:13px; font-weight:700;
+  background:rgba(255,107,107,.25); color:var(--danger);
+  transition:var(--tr); margin-top:4px;
+}
+.rx-save-btn:active { transform:scale(.98); }
+</style>
+
+<!-- ══ HTML ══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-prescriptions">
+  <div class="section-title">💊 Рецепти та курси</div>
+
+  <!-- Нестача ліків (показується якщо є) -->
+  <div id="rxShortageBanner" style="display:none"></div>
+
+  <!-- Форма нового рецепту -->
+  <div class="card" style="border-color:rgba(255,107,107,.25)">
+    <div class="card-title" style="cursor:pointer" onclick="toggleRxForm()">
+      ➕ Новий рецепт
+      <span id="rxFormIcon" style="float:right">▼</span>
+    </div>
+    <div id="rxAddForm" style="display:none; margin-top:10px">
+      <div class="rx-form-grid">
+        <div>
+          <div class="rx-lbl">Назва ліків *</div>
+          <input class="rx-inp" id="rxMedName" placeholder="напр. Нурофен">
+        </div>
+        <div>
+          <div class="rx-lbl">Форма</div>
+          <select class="rx-inp" id="rxForm">
+            <option>Сироп</option><option>Таблетки</option><option>Краплі</option>
+            <option>Мазь</option><option>Свічки</option><option>Порошок</option><option>Інше</option>
+          </select>
+        </div>
+        <div>
+          <div class="rx-lbl">Доза за прийом</div>
+          <input class="rx-inp" id="rxDose" placeholder="напр. 5мл або 1 таб">
+        </div>
+        <div>
+          <div class="rx-lbl">Разів на день</div>
+          <input class="rx-inp" id="rxTimesPerDay" type="number" min="1" max="10" value="1"
+            oninput="rxRebuildTimeEditor()">
+        </div>
+
+        <!-- Розклад -->
+        <div>
+          <div class="rx-lbl">Тип розкладу</div>
+          <select class="rx-inp" id="rxSchedType" onchange="rxToggleInterval()">
+            <option value="щодня">Щодня</option>
+            <option value="через_день">Через день</option>
+            <option value="кожні_N_днів">Кожні N днів</option>
+            <option value="дні_тижня">Дні тижня</option>
+          </select>
+        </div>
+        <div id="rxIntervalBox" style="display:none">
+          <div class="rx-lbl" id="rxIntervalLbl">Інтервал (днів)</div>
+          <input class="rx-inp" id="rxInterval" placeholder="напр. 3 або пн,ср,пт">
+        </div>
+
+        <div>
+          <div class="rx-lbl">Дата початку</div>
+          <input class="rx-inp" id="rxDateStart" type="date">
+        </div>
+        <div>
+          <div class="rx-lbl">Дата кінця (якщо є)</div>
+          <input class="rx-inp" id="rxDateEnd" type="date">
+        </div>
+
+        <div class="rx-inp-full">
+          <div class="rx-lbl">Нотатка від лікаря</div>
+          <input class="rx-inp" id="rxNote" placeholder="напр. приймати після їжі">
+        </div>
+      </div>
+
+      <!-- Редактор часів прийому -->
+      <div class="rx-times-section">
+        <div class="rx-times-section-title">🕐 Час прийому (кожен можна налаштувати)</div>
+        <div class="rx-times-editor" id="rxTimesEditor"></div>
+        <div class="rx-rebuild-hint">
+          💡 Змінивши перший час → решта перерахується автоматично
+        </div>
+      </div>
+
+      <input type="hidden" id="rxEditId">
+      <button class="rx-save-btn" onclick="saveRxForm()">💾 Зберегти рецепт</button>
+    </div>
+  </div>
+
+  <!-- Список рецептів -->
+  <div id="rxList">
+    <div class="card"><div class="card-text" style="text-align:center">⏳ Завантаження...</div></div>
+  </div>
+</div>
+
+<!-- ══ SCRIPT ══════════════════════════════════════════════════════ -->
+<script>
+(function(){
+'use strict';
+
+let _rxCache = [];
+
+// ── Хук на showSection ──────────────────────────────────────────
+(function hookTab() {
+  const orig = window.showSection;
+  if (typeof orig !== 'function') { setTimeout(hookTab, 200); return; }
+  window.showSection = function(name) {
+    orig.call(this, name);
+    if (name === 'prescriptions') loadRx();
+  };
+})();
+
+// ── Завантаження ────────────────────────────────────────────────
+window.loadRx = function() {
+  const c = document.getElementById('rxList');
+  if (!c) return;
+  c.innerHTML = '<div class="card"><div class="card-text" style="text-align:center">⏳</div></div>';
+  google.script.run
+    .withSuccessHandler(_onRxData)
+    .withFailureHandler(e => console.warn('Rx load error:', e))
+    .getPrescriptions();
+};
+
+function _onRxData(res) {
+  _rxCache = (res && res.items) ? res.items : [];
+  _renderRxShortage((res && res.shortages) || []);
+  _renderRxList();
+}
+
+// ── Нестача ─────────────────────────────────────────────────────
+function _renderRxShortage(shortages) {
+  const b = document.getElementById('rxShortageBanner');
+  if (!shortages.length) { b.style.display = 'none'; return; }
+  b.style.display = 'block';
+  const rows = shortages.map(s => {
+    const reason = s.reason === 'absent' ? '⛔ відсутні в аптечці'
+                 : s.reason === 'empty'  ? '⛔ закінчились'
+                 : `⚠ не вистачає ${s.deficit !== null ? Math.ceil(s.deficit) + ' доз' : ''}`;
+    return `<div class="rx-shortage-item">
+      💊 <b>${s.medicineName}</b> — ${reason}
+      ${s.inStock !== null ? `(є: ${s.inStock}, потрібно: ${s.remainingDoses !== null ? Math.ceil(s.remainingDoses) : '?'})` : ''}
+    </div>`;
+  }).join('');
+  b.innerHTML = `<div class="rx-shortage-banner">
+    <div class="rx-shortage-banner-title">⚠️ Нестача ліків</div>
+    ${rows}
+  </div>`;
+}
+
+// ── Список рецептів ──────────────────────────────────────────────
+function _renderRxList() {
+  const c = document.getElementById('rxList');
+  if (!_rxCache.length) {
+    c.innerHTML = '<div class="card"><div class="card-text">Немає активних рецептів.</div></div>';
+    return;
+  }
+
+  c.innerHTML = _rxCache.map((rx, idx) => {
+    const schedLabel = {
+      'щодня'        : 'Щодня',
+      'через_день'   : 'Через день',
+      'кожні_N_днів' : `Кожні ${rx.scheduleInterval} дн.`,
+      'дні_тижня'    : rx.scheduleInterval.toUpperCase()
+    }[rx.scheduleType] || rx.scheduleType;
+
+    const shortage = _rxCache[idx]._shortage;
+    const timesHtml = rx.times.length
+      ? rx.times.map((t, i) => `
+          <div class="rx-time-chip" title="Натисни щоб змінити">
+            ${i+1}. <input type="time" value="${t.time||''}"
+              onchange="rxUpdateTime('${rx.id}',${i+1},this.value,${i===0})"
+              onclick="this.showPicker&&this.showPicker()">
+            ${t.note ? `<span style="font-size:10px;color:var(--soft)">${t.note}</span>` : ''}
+          </div>`).join('')
+      : '<span style="font-size:11px;color:var(--soft)">час не вказано</span>';
+
+    const period = rx.dateStart
+      ? `${rx.dateStart}${rx.dateEnd ? ' → ' + rx.dateEnd : ' →'}`
+      : '';
+
+    return `<div class="rx-card ${rx.active?'':'inactive'}" id="rxcard_${idx}">
+      <div class="rx-header">
+        <div class="rx-icon">💊</div>
+        <div class="rx-body">
+          <div class="rx-name">${rx.medicineName}
+            <span class="rx-sched-tag">${schedLabel}</span>
+          </div>
+          <div class="rx-meta">
+            ${rx.form} · ${rx.dose} · ${rx.timesPerDay}×/день<br>
+            ${period}
+            ${rx.note ? '<br>📋 ' + rx.note : ''}
+          </div>
+          <div class="rx-times-grid">${timesHtml}</div>
+        </div>
+      </div>
+      <div class="rx-actions">
+        <button class="rx-btn rx-btn-edit" onclick="rxEditOpen(${idx})">✏️ Редагувати</button>
+        ${rx.active
+          ? `<button class="rx-btn rx-btn-stop" onclick="rxStop('${rx.id}')">⏹ Зупинити</button>`
+          : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Зупинити курс ────────────────────────────────────────────────
+window.rxStop = function(id) {
+  if (!confirm('Зупинити курс лікування?')) return;
+  google.script.run
+    .withSuccessHandler(() => { loadRx(); })
+    .withFailureHandler(e => alert('Помилка: '+e.message))
+    .deactivatePrescription(id);
+};
+
+// ── Зміна часу прийому в картці ─────────────────────────────────
+window.rxUpdateTime = function(rxId, doseNum, newTime, rebuildRest) {
+  google.script.run
+    .withSuccessHandler(() => loadRx())
+    .withFailureHandler(e => alert('Помилка: ' + e.message))
+    .updatePrescriptionTime(rxId, doseNum, newTime, !!rebuildRest);
+};
+
+// ── Форма: тогл ─────────────────────────────────────────────────
+window.toggleRxForm = function() {
+  const f  = document.getElementById('rxAddForm');
+  const ic = document.getElementById('rxFormIcon');
+  const open = f.style.display === 'none';
+  f.style.display = open ? 'block' : 'none';
+  ic.textContent  = open ? '▲' : '▼';
+  if (open) {
+    // Дефолтна дата — сьогодні
+    const ds = document.getElementById('rxDateStart');
+    if (ds && !ds.value) ds.value = new Date().toISOString().slice(0,10);
+    document.getElementById('rxEditId').value = '';
+    rxRebuildTimeEditor();
+  }
+};
+
+// ── Форма: редагування існуючого ────────────────────────────────
+window.rxEditOpen = function(idx) {
+  const rx = _rxCache[idx];
+  if (!rx) return;
+  const f = document.getElementById('rxAddForm');
+  f.style.display = 'block';
+  document.getElementById('rxFormIcon').textContent = '▲';
+
+  document.getElementById('rxEditId').value     = rx.id;
+  document.getElementById('rxMedName').value    = rx.medicineName;
+  document.getElementById('rxForm').value       = rx.form;
+  document.getElementById('rxDose').value       = rx.dose;
+  document.getElementById('rxTimesPerDay').value= rx.timesPerDay;
+  document.getElementById('rxSchedType').value  = rx.scheduleType;
+  document.getElementById('rxInterval').value   = rx.scheduleInterval || '';
+  document.getElementById('rxDateStart').value  = rx.dateStart || '';
+  document.getElementById('rxDateEnd').value    = rx.dateEnd   || '';
+  document.getElementById('rxNote').value       = rx.note      || '';
+  rxToggleInterval();
+  rxRebuildTimeEditor(rx.times);
+
+  f.scrollIntoView({ behavior:'smooth', block:'start' });
+};
+
+// ── Форма: показати/сховати поле інтервалу ──────────────────────
+window.rxToggleInterval = function() {
+  const type = document.getElementById('rxSchedType').value;
+  const box  = document.getElementById('rxIntervalBox');
+  const lbl  = document.getElementById('rxIntervalLbl');
+  if (type === 'кожні_N_днів') {
+    box.style.display = 'block';
+    lbl.textContent   = 'Кожні N днів (число)';
+    document.getElementById('rxInterval').placeholder = 'напр. 3';
+  } else if (type === 'дні_тижня') {
+    box.style.display = 'block';
+    lbl.textContent   = 'Дні (пн,вт,ср...)';
+    document.getElementById('rxInterval').placeholder = 'напр. пн,ср,пт';
+  } else {
+    box.style.display = 'none';
+  }
+};
+
+// ── Форма: редактор часів ────────────────────────────────────────
+window.rxRebuildTimeEditor = function(existingTimes) {
+  const n   = parseInt(document.getElementById('rxTimesPerDay').value) || 1;
+  const ed  = document.getElementById('rxTimesEditor');
+  if (!ed) return;
+
+  // Обчислюємо дефолтні часи рівномірно
+  const startH = 8, endH = 20;
+  const step   = n > 1 ? (endH - startH) / (n - 1) : 0;
+
+  ed.innerHTML = Array.from({length:n}, (_, i) => {
+    const ex   = existingTimes && existingTimes[i];
+    const h    = Math.round(startH + step * i);
+    const def  = String(h).padStart(2,'0') + ':00';
+    const val  = ex ? (ex.time || def) : def;
+    const note = ex ? (ex.note || '') : '';
+    return `<div class="rx-time-row">
+      <div class="rx-time-row-num">${i+1}.</div>
+      <input type="time" id="rxT_${i}" value="${val}"
+        ${i===0 ? 'onchange="rxAutoRebuildTimes()"' : ''}>
+      <input class="rx-time-row-note" id="rxTNote_${i}"
+        placeholder="нотатка (необов.)" value="${note}">
+    </div>`;
+  }).join('');
+};
+
+// Перераховуємо решту при зміні першого часу
+window.rxAutoRebuildTimes = function() {
+  const n = parseInt(document.getElementById('rxTimesPerDay').value) || 1;
+  const firstInput = document.getElementById('rxT_0');
+  if (!firstInput || !firstInput.value) return;
+  const [hh, mm] = firstInput.value.split(':').map(Number);
+  const startMin = hh * 60 + mm;
+  const endMin   = 22 * 60;
+  const step     = n > 1 ? Math.floor((endMin - startMin) / (n - 1)) : 0;
+  for (let i = 1; i < n; i++) {
+    const inp = document.getElementById('rxT_' + i);
+    if (!inp) continue;
+    const total = startMin + step * i;
+    const nh = Math.floor(total / 60), nm = total % 60;
+    inp.value = String(Math.min(nh,23)).padStart(2,'0') + ':' + String(nm).padStart(2,'0');
+  }
+};
+
+// ── Форма: збереження ───────────────────────────────────────────
+window.saveRxForm = function() {
+  const name = document.getElementById('rxMedName').value.trim();
+  if (!name) { alert('Введіть назву ліків'); return; }
+
+  const n     = parseInt(document.getElementById('rxTimesPerDay').value) || 1;
+  const times = Array.from({length:n}, (_, i) => ({
+    time : (document.getElementById('rxT_' + i)||{}).value || '',
+    note : (document.getElementById('rxTNote_' + i)||{}).value || ''
+  }));
+
+  const childName = (document.getElementById('childName')||{}).value || 'Маленький Герой';
+  const editId    = document.getElementById('rxEditId').value;
+
+  const data = {
+    id               : editId || null,
+    childName,
+    medicineName     : name,
+    form             : document.getElementById('rxForm').value,
+    dose             : document.getElementById('rxDose').value.trim(),
+    timesPerDay      : n,
+    scheduleType     : document.getElementById('rxSchedType').value,
+    scheduleInterval : document.getElementById('rxInterval').value.trim(),
+    dateStart        : document.getElementById('rxDateStart').value,
+    dateEnd          : document.getElementById('rxDateEnd').value,
+    note             : document.getElementById('rxNote').value.trim(),
+    active           : true,
+    times
+  };
+
+  const btn = document.querySelector('.rx-save-btn');
+  btn.textContent = '⏳ Збереження...';
+  btn.disabled    = true;
+
+  google.script.run
+    .withSuccessHandler(() => {
+      btn.textContent = '✅ Збережено!';
+      btn.disabled    = false;
+      setTimeout(() => { btn.textContent = '💾 Зберегти рецепт'; }, 2000);
+      // Скидаємо форму
+      document.getElementById('rxAddForm').style.display = 'none';
+      document.getElementById('rxFormIcon').textContent = '▼';
+      ['rxMedName','rxDose','rxNote','rxDateEnd','rxEditId','rxInterval']
+        .forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
+      document.getElementById('rxTimesPerDay').value = '1';
+      loadRx();
+    })
+    .withFailureHandler(e => {
+      alert('Помилка: ' + e.message);
+      btn.textContent = '💾 Зберегти рецепт';
+      btn.disabled    = false;
+    })
+    .savePrescription(data);
+};
+
+// ── Завантаження при активній вкладці ───────────────────────────
+if (document.getElementById('sec-prescriptions') &&
+    document.getElementById('sec-prescriptions').classList.contains('active')) {
+  loadRx();
+}
+
+})();
+</script>
