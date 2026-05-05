@@ -1,629 +1,728 @@
-// ═══════════════════════════════════════════════════════════════════
-//  MODULE: Telegram — Бот нагадувань
-//
-//  ╔══════════════════════════════════════════════════════════════╗
-//  ║  ПЕРШИЙ ЗАПУСК — 3 кроки:                                   ║
-//  ║                                                              ║
-//  ║  1. Створи бота через @BotFather в Telegram:                 ║
-//  ║     /newbot → введи назву → отримай TOKEN                   ║
-//  ║                                                              ║
-//  ║  2. Напиши /start своєму боту, потім відкрий:                ║
-//  ║     https://api.telegram.org/bot<TOKEN>/getUpdates           ║
-//  ║     Знайди "chat":{"id": XXXXXX} — це твій CHAT_ID          ║
-//  ║                                                              ║
-//  ║  3. Запусти setupTelegram() — введи TOKEN і CHAT_ID          ║
-//  ║     (або запусти setupSpreadsheet() — він викличе сам)       ║
-//  ╚══════════════════════════════════════════════════════════════╝
-//
-//  ПІДКЛЮЧЕННЯ: додати 'Telegram' в ACTIVE_MODULES (Code.gs)
-//
-//  ТРИГЕРИ (встановлюються через setupTelegramTriggers()):
-//    Щодня 08:00 → tgDailyReminder()   — розклад ліків на сьогодні
-//    Щодня 20:00 → tgEveningCheck()    — нестача ліків + покупки
-//    Щогодини    → tgPollUpdates()     — обробка команд від користувача
-// ═══════════════════════════════════════════════════════════════════
-
-// ── Константи ───────────────────────────────────────────────────
-const TG_PROP_TOKEN   = 'TG_BOT_TOKEN';
-const TG_PROP_CHATS   = 'TG_CHAT_IDS';   // JSON-масив: ["111","222","333"]
-const TG_PROP_OFFSET  = 'TG_UPDATE_OFFSET';
-
-// Допоміжні: читання/запис списку чатів
-function _tgGetChats() {
-  const raw = PropertiesService.getScriptProperties().getProperty(TG_PROP_CHATS);
-  if (!raw) return [];
-  try { return JSON.parse(raw); } catch(e) { return [raw]; } // сумісність зі старим форматом
-}
-function _tgSetChats(arr) {
-  PropertiesService.getScriptProperties()
-    .setProperty(TG_PROP_CHATS, JSON.stringify(arr.map(String)));
-}
-
-// ── Ініціалізація ────────────────────────────────────────────────
-function setupTelegram(ss) {
-  const props  = PropertiesService.getScriptProperties();
-  const token  = props.getProperty(TG_PROP_TOKEN);
-  const chats  = _tgGetChats();
-
-  if (!token || !chats.length) {
-    Logger.log('⚠️  Telegram: TOKEN або CHAT_IDS не вказані.');
-    Logger.log('   Запусти setupTelegramCredentials() вручну або через UI.');
-    return;
+function _timeToMin(timeStr) {
+  if (!timeStr) return 0;
+  // Google Sheets повертає Date-об'єкт для колонки з часом
+  if (timeStr instanceof Date) {
+    return timeStr.getHours() * 60 + timeStr.getMinutes();
   }
+  var s = String(timeStr).trim();
+  // Якщо прийшов рядок типу "Sat Dec 30 1899..."
+  if (s.indexOf(':') > 5) {
+    var d = new Date(s);
+    if (!isNaN(d.getTime())) return d.getHours() * 60 + d.getMinutes();
+  }
+  var p = s.split(':');
+  return parseInt(p[0]) * 60 + (parseInt(p[1]) || 0);
+}
 
-  // Перевіряємо підключення
-  const me = _tgRequest('getMe', {});
-  if (me && me.ok) {
-    Logger.log('✓ Telegram: бот підключено — @' + me.result.username +
-               ' (' + chats.length + ' чатів)');
-    _tgBroadcast('✅ Бот *Маленький Герой* підключено!\n\nНадішли /help щоб побачити команди.');
+function _getRxNextIntake() {
+  var rxRes  = getPrescriptions();
+  var active = (rxRes.items || []).filter(function(rx) {
+    return rx.active && _isTodayActive(rx);
+  });
+  if (!active.length) return '✅ Сьогодні немає активних курсів лікування.';
+
+  var kyivStr = Utilities.formatDate(new Date(), 'Europe/Kiev', 'HH:mm');
+  var nowMin  = _timeToMin(kyivStr);
+
+  var done     = [];
+  var upcoming = [];
+
+  active.forEach(function(rx) {
+    (rx.times || []).forEach(function(t) {
+      if (!t.time) return;
+      var tMin = _timeToMin(t.time);
+      var entry = {
+        time: t.time, tMin: tMin,
+        name: rx.medicineName, dose: rx.dose,
+        form: rx.form, note: t.note || rx.note || ''
+      };
+      if (tMin <= nowMin) {
+        done.push(entry);
+      } else {
+        upcoming.push(entry);
+      }
+    });
+  });
+
+  upcoming.sort(function(a, b) { return a.tMin - b.tMin; });
+  done.sort(function(a, b) { return a.tMin - b.tMin; });
+
+  var text = '';
+
+  if (upcoming.length) {
+    var next    = upcoming[0];
+    var diff    = next.tMin - nowMin;
+    var diffStr = diff >= 60
+      ? Math.floor(diff / 60) + 'г ' + (diff % 60) + 'хв'
+      : diff + ' хв';
+
+    text += '⏰ <b>Наступний прийом:</b>\n\n';
+    text += '💊 <b>' + next.name + '</b>\n';
+    text += '📦 Доза: ' + next.dose + ' (' + next.form + ')\n';
+    text += '🕐 ' + next.time + ' — через <b>' + diffStr + '</b>';
+    if (next.note) text += '\n📋 ' + next.note;
+
+    if (upcoming.length > 1) {
+      text += '\n\n<b>Далі сьогодні:</b>\n';
+      upcoming.slice(1).forEach(function(u) {
+        text += '• ' + u.time + ' — ' + u.name + ' ' + u.dose + '\n';
+      });
+    }
   } else {
-    Logger.log('✗ Telegram: помилка підключення — перевір TOKEN');
+    text += '✅ Всі прийоми на сьогодні пройшли.\n';
+  }
+
+  if (done.length) {
+    text += '\n<b>Вже прийнято сьогодні:</b>\n';
+    done.forEach(function(d) {
+      text += '☑️ ' + d.time + ' — ' + d.name + ' ' + d.dose + '\n';
+    });
+  }
+
+  return text.trim();
+}
+
+
+function doPost(e) {
+  try {
+    var data = JSON.parse(e.postData.contents);
+    if (!data.message || !data.message.text) return HtmlService.createHtmlOutput('OK');
+    if (data.message.from && data.message.from.is_bot) return HtmlService.createHtmlOutput('OK');
+
+    var chatId = String(data.message.chat.id);
+    var text   = data.message.text.trim();
+    var parts  = text.split(' ');
+    var cmd    = parts[0].toLowerCase();
+    var result = '';
+
+    // 3. ЛОГІКА БОТА
+    if (cmd === '/start' || cmd === '/help') {
+        result = '🦁 <b>Маленький Герой — Команди</b>\n\n' +
+          '🔔 /reminders — всі нагадування\n' +
+          '🔄 /rem_sync — оновити з ліків/вакцин/курсів\n' +
+          '➕ /add_rem текст — додати нагадування\n' +
+          '💉 /vacN — відмітити вакцину (напр. /vac1)\n' +
+          '💊 /aptecN — закрити нагад. про ліки (напр. /aptec1)\n\n' +
+          '🩺 /meds_all — вся аптечка\n' +
+          '⚠️ /shortage — нестача ліків\n' +
+          '⏰ /next — наступний прийом ліків\n' +
+          '🔔 /rxremind N — нагадувати за N хв (за замовч. 30)\n\n' +
+          '🛒 /shop — список покупок\n' +
+          '🔴 /shop_urgent — тільки термінові\n' +
+          '➕ /add назва — додати покупку\n\n' +
+          '🍼 /baby — пакунок малюка\n' +
+          '📊 /status — зведення\n' +
+          '🗑 /shop_clear — видалити куплені\n' +
+          '🏓 /ping — перевірка зв\'язку';
+    
+    } else if (cmd === '/ping') {
+      result = '🏓 Понг! Бот на зв\'язку.';
+
+    } else if (cmd === '/reminders') {
+      try {
+        var remRes  = getReminders();
+        var allRems = remRes.reminders || [];
+        if (!allRems.length) {
+          result = '✅ Нагадувань немає!';
+        } else {
+          var todayR   = allRems.filter(function(r) { return r.isToday;   });
+          var overdueR = allRems.filter(function(r) { return r.isOverdue; });
+          var futureR  = allRems.filter(function(r) {
+            return !r.isToday && !r.isOverdue;
+          });
+          result = '🔔 <b>Нагадування:</b>\n\n';
+      var vacIdx = 0;
+      var medIdx = 0;
+      if (todayR.length) {
+        result += '📅 <b>Сьогодні (' + todayR.length + '):</b>\n';
+        todayR.forEach(function(r) {
+          var icon = r.type ? r.type.split(' ')[0] : '📋';
+          var hint = '';
+          if (r.type && r.type.indexOf('Вакцин') !== -1) { vacIdx++; hint = ' → /vac' + vacIdx; }
+          else if (r.type && r.type.indexOf('💊') !== -1) { medIdx++; hint = ' → /aptec' + medIdx; }
+          result += icon + ' ' + r.text +
+            (r.time ? ' о ' + r.time : '') + hint + '\n';
+        });
+        result += '\n';
+      }
+      if (overdueR.length) {
+        result += '⚠️ <b>Прострочені (' + overdueR.length + '):</b>\n';
+        overdueR.slice(0, 5).forEach(function(r) {
+          var hint = '';
+          if (r.type && r.type.indexOf('Вакцин') !== -1) { vacIdx++; hint = ' → /vac' + vacIdx; }
+          else if (r.type && r.type.indexOf('💊') !== -1) { medIdx++; hint = ' → /aptec' + medIdx; }
+          result += '• ' + r.text + ' [' + r.date + ']' + hint + '\n';
+        });
+        result += '\n';
+      }
+      if (futureR.length) {
+        result += '📆 <b>Заплановані (' + futureR.length + '):</b>\n';
+        futureR.slice(0, 7).forEach(function(r) {
+          var icon = r.type ? r.type.split(' ')[0] : '📋';
+          var hint = '';
+          if (r.type && r.type.indexOf('Вакцин') !== -1) { vacIdx++; hint = ' → /vac' + vacIdx; }
+          else if (r.type && r.type.indexOf('💊') !== -1) { medIdx++; hint = ' → /aptec' + medIdx; }
+          result += icon + ' ' + r.date +
+            (r.time ? ' о ' + r.time : '') +
+            ' — ' + r.text + hint + '\n';
+        });
+      }
+        }
+      } catch(e2) {
+        result = '❌ ' + e2.toString();
+      }
+
+    } else if (cmd === '/rem_sync') {
+      try {
+        var syncRes = autoGenerateReminders();
+        if (syncRes.added > 0) {
+          result = '🔄 Синхронізовано!\n' +
+                   '✅ Створено нових нагадувань: ' + syncRes.added + '\n\n' +
+                   '/reminders — переглянути всі';
+        } else {
+          result = '✅ Всі нагадування актуальні. Нових не додано.\n\n' +
+                   '/reminders — переглянути всі';
+        }
+      } catch(e2) {
+        result = '❌ ' + e2.toString();
+      }
+
+    } else if (cmd === '/add_rem') {
+      var remText = parts.slice(1).join(' ').trim();
+      if (!remText) {
+        result = '⚠️ Вкажи текст нагадування.\n' +
+                 'Напр: /add_rem Педіатр планогий огляд 15.06';
+      } else {
+        try {
+          var todayFmt = Utilities.formatDate(
+            new Date(), 'Europe/Kiev', 'dd.MM.yyyy'
+          );
+          var addRes = addReminder({
+            date: todayFmt, time: '',
+            text: remText,
+            type: '📋 Інше', childName: ''
+          });
+          result = addRes.status === 'ok'
+            ? '✅ Нагадування додано:\n📋 ' + remText
+            : '❌ ' + (addRes.message || 'Помилка');
+        } catch(e2) {
+          result = '❌ ' + e2.toString();
+        }
+      }
+
+    } else if (cmd === '/next') {
+      result = _getRxNextIntake();
+
+    } else if (cmd === '/rxremind') {
+      var mins = parseInt(parts[1]) || 0;
+      if (!mins || mins < 5 || mins > 120) {
+        result = '⚠️ Вкажи від 5 до 120 хвилин. Напр: /rxremind 30';
+      } else {
+        PropertiesService.getScriptProperties()
+          .setProperty('TG_MED_REMIND_MIN', String(mins));
+        result = '✅ Нагадування за <b>' + mins + ' хв</b> до прийому збережено.';
+      }
+
+    } else if (cmd === '/meds_all') {
+      // Викликаємо функцію отримання даних
+      var medicines = getMedicines(); 
+      
+      if (!medicines || medicines.length === 0) {
+        result = '💊 Аптечка порожня або аркуш не знайдено.';
+      } else {
+        result = '🩺 <b>Актуальні позиції:</b>\n\n';
+        
+        medicines.forEach(function(m) {
+          result += '<b>' + m.name + '</b> (' + m.form + ')\n' +
+                    '📦 К-сть: ' + m.qty + ' | Доза: ' + m.dosePerUse + '\n';
+          
+          if (m.expiry) result += '📅 Термін: ' + m.expiry + '\n';
+          if (m.note && m.note !== '-') result += '📝 <i>' + m.note + '</i>\n';
+          
+          result += '──────────────────\n';
+        });
+      }
+
+    } else if (cmd === '/shop') {
+      var shopData = getShoppingList();
+      var items = shopData.items || [];
+
+      if (!items.length) {
+        result = '🛒 Список порожній!';
+      } else {
+        result = '🛒 <b>Список покупок:</b>\n\n';
+        items.forEach(function(item, i) {
+          var p = item.priority;
+          var prioEmoji = p === 1 ? '🔴' : p === 2 ? '🟠' : p === 3 ? '🟡' : '🟢';
+          var qty = item.qty && item.qty !== '1' ? ' ' + item.qty : '';
+          result += prioEmoji + ' /b' + (i + 1) + ' ' + item.name + qty + '\n';
+        });
+        result += '\nНатисни /bN — позначити як куплено';
+      }
+
+    } else if (cmd.substring(0, 2) === '/b' && cmd.length > 2 && parseInt(cmd.substring(2)) > 0) {
+      var idx = parseInt(cmd.substring(2)) - 1;
+      var shopData = getShoppingList();
+      var items = shopData.items || [];
+
+      if (idx < 0 || idx >= items.length) {
+        result = '❌ Не знайдено. Оновіть список: /shop';
+      } else {
+        var item = items[idx];
+        updateShoppingStatus(item.id, 'куплено');
+        result = '✅ <b>' + item.name + '</b> — куплено!';
+      }
+
+    } else if (cmd === '/shop_urgent') {
+      var shopData = getShoppingList();
+      var items = (shopData.items || []).filter(function(i) { return i.priority <= 2; });
+
+      if (!items.length) {
+        result = '✅ Термінових покупок немає!';
+      } else {
+        result = '🔴 <b>Термінові покупки:</b>\n\n';
+        items.forEach(function(item, i) {
+          var p = item.priority;
+          var prioEmoji = p === 1 ? '🔴' : '🟠';
+          var qty = item.qty && item.qty !== '1' ? ' ' + item.qty : '';
+          result += prioEmoji + ' /b' + (i + 1) + ' ' + item.name + qty + '\n';
+        });
+        result += '\nНатисни /bN — позначити як куплено';
+      }
+
+    } else if (cmd === '/add') {
+      var name = parts.slice(1).join(' ').trim();
+      if (!name) {
+        result = '⚠️ Вкажи назву: /add Підгузки';
+      } else {
+        var addRes = addShoppingItem({ name: name, source: 'telegram', priority: 3 });
+        result = addRes.status === 'ok'
+          ? '✅ <b>' + name + '</b> додано до списку покупок'
+          : '❌ Помилка: ' + (addRes.message || '');
+      }
+
+    } else if (cmd === '/shortage') {
+      var meds = getMedicines();
+      var shortages = meds.filter(function(m) {
+        var qty  = parseFloat(m.qty) || 0;
+        var dose = parseFloat(m.dosePerUse) || 1;
+        return qty <= 0 || qty < dose * 2;
+      });
+
+      if (!shortages.length) {
+        result = '✅ Нестачі ліків немає!';
+      } else {
+        result = '⚠️ <b>Нестача ліків:</b>\n\n';
+        shortages.forEach(function(m) {
+          var qty = parseFloat(m.qty) || 0;
+          var status = qty <= 0 ? '⛔ закінчились' : '⚠️ мало залишилось';
+          result += '💊 <b>' + m.name + '</b> — ' + status + '\n';
+          result += '   є: ' + m.qty + ' | доза: ' + (m.dosePerUse || '?') + '\n';
+        });
+        result += '\n/add назва — додати в покупки';
+      }
+
+    } else if (cmd === '/baby') {
+      var babyRes = getBabyPrep();
+      var items   = babyRes.items || [];
+      var total   = items.length;
+      var have    = items.filter(function(i) { return i.have; }).length;
+      var pct     = total ? Math.round(have / total * 100) : 0;
+      var filled  = Math.round(pct / 10);
+      var bar     = '█'.repeat(filled) + '░'.repeat(10 - filled);
+
+      result = '🍼 <b>Пакунок малюка:</b>\n' +
+               bar + ' ' + pct + '%\n' +
+               have + ' з ' + total + ' позицій\n\n';
+
+      var missing = items.filter(function(i) { return !i.have; })
+                        .sort(function(a, b) { return a.priority - b.priority; });
+      if (missing.length) {
+        result += '❌ <b>Ще не готово:</b>\n';
+        missing.slice(0, 5).forEach(function(i) {
+          result += '• ' + i.name + '\n';
+        });
+        if (missing.length > 5) result += '<i>...і ще ' + (missing.length - 5) + '</i>';
+      } else {
+        result += '🎉 Все готово!';
+      }
+
+    } else if (cmd === '/status') {
+      var shopSt  = getShoppingList();
+      var shopAll = shopSt.items || [];
+      var need    = shopAll.filter(function(i) { return i.status === 'потрібно'; }).length;
+      var taking  = shopAll.filter(function(i) { return i.status === 'беру'; }).length;
+
+      var allMeds = getMedicines();
+      var short   = allMeds.filter(function(m) {
+        return (parseFloat(m.qty) || 0) < (parseFloat(m.dosePerUse) || 1) * 2;
+      }).length;
+
+      var babyS   = getBabyPrep();
+      var bTotal  = (babyS.items || []).length;
+      var bHave   = (babyS.items || []).filter(function(i) { return i.have; }).length;
+      var bPct    = bTotal ? Math.round(bHave / bTotal * 100) : 0;
+
+      var todayRemCnt  = 0;
+      var overdueRCnt  = 0;
+      var vaccSoonCnt  = 0;
+      try {
+        var rAll    = getReminders();
+        var allRems = rAll.reminders || [];
+        todayRemCnt = allRems.filter(function(r) { return r.isToday;   }).length;
+        overdueRCnt = allRems.filter(function(r) { return r.isOverdue; }).length;
+        vaccSoonCnt = allRems.filter(function(r) {
+          return !r.isOverdue && r.type && r.type.includes('Вакцин');
+        }).length;
+      } catch(e2) {}
+
+      result = '📊 <b>Зведення:</b>\n\n' +
+               (todayRemCnt > 0
+                 ? '🔔 Нагадувань сьогодні: ' + todayRemCnt + '\n'
+                 : '') +
+               (overdueRCnt > 0
+                 ? '⚠️ Прострочених: ' + overdueRCnt + '\n'
+                 : '') +
+               (vaccSoonCnt > 0
+                 ? '💉 Вакцинацій заплановано: ' + vaccSoonCnt + '\n'
+                 : '') +
+               '🛒 Покупки: ' + need + ' потрібно, ' + taking + ' беруть\n' +
+               '⚠️ Нестача ліків: ' + short + '\n' +
+               '🍼 Пакунок: ' + bHave + '/' + bTotal + ' (' + bPct + '%)\n\n' +
+               '/reminders /shop /shortage /baby';
+
+    } else if (cmd.substring(0, 4) === '/vac' && parseInt(cmd.substring(4)) > 0) {
+      var vacNum = parseInt(cmd.substring(4)) - 1;
+      try {
+        var rrV = getReminders();
+        var vaccRems = (rrV.reminders || []).filter(function(r) {
+          return r.type && r.type.indexOf('Вакцин') !== -1;
+        });
+        if (vacNum >= vaccRems.length) {
+          result = '❌ Вакцинацію №' + (vacNum + 1) + ' не знайдено.\nПеревірте: /reminders';
+        } else {
+          var rem = vaccRems[vacNum];
+          markReminderDone(rem.id);
+          var vaccList = getVaccinations();
+          var matchV = vaccList.find(function(v) {
+            var rid = 'auto_vacc_' + String(v.id).replace(/\s+/g, '_').toLowerCase();
+            return rid === String(rem.id).toLowerCase();
+          });
+          if (matchV) {
+            updateVaccinationStatus({
+              id: matchV.id,
+              actualDate: _vaccDateStr(new Date()),
+              timestamp: new Date().toISOString()
+            });
+            result = '✅ <b>Вакцинацію виконано!</b>\n' +
+              '💉 ' + matchV.name + (matchV.dose ? ' (' + matchV.dose + ')' : '') + '\n' +
+              '📅 Дата: ' + _vaccDateStr(new Date()) + '\n\n' +
+              '/reminders — оновлений список';
+          } else {
+            result = '✅ Нагадування закрито:\n📋 ' + rem.text;
+          }
+        }
+      } catch(e2) { result = '❌ ' + e2.toString(); }
+
+    } else if (cmd.substring(0, 6) === '/aptec' && parseInt(cmd.substring(6)) > 0) {
+      var medNum = parseInt(cmd.substring(6)) - 1;
+      try {
+        var rrM = getReminders();
+        var medRems = (rrM.reminders || []).filter(function(r) {
+          return r.type && r.type.indexOf('💊') !== -1;
+        });
+        if (medNum >= medRems.length) {
+          result = '❌ Нагадування №' + (medNum + 1) + ' не знайдено.\nПеревірте: /reminders';
+        } else {
+          var mrem = medRems[medNum];
+          var mres = markReminderDone(mrem.id);
+          result = mres.status === 'ok'
+            ? '✅ <b>Нагадування виконано!</b>\n💊 ' + mrem.text + '\n\n/reminders — оновлений список'
+            : '❌ ' + (mres.message || 'Помилка');
+        }
+      } catch(e2) { result = '❌ ' + e2.toString(); }
+
+    } else if (cmd === '/shop_clear') {
+      var cleared = clearBoughtItems();
+      result = '🗑 Видалено куплених: ' + (cleared.removed || 0);
+
+    } else {
+      result = '❓ Невідома команда. Натисніть /start';
+    }
+
+    sendTelegramMessage(chatId, result);
+    return HtmlService.createHtmlOutput('OK');
+
+  } catch(err) {
+    console.error('Помилка doPost: ' + err.toString());
+    // Спробуємо відправити помилку в чат, щоб ви бачили, що саме зламалося
+    sendTelegramMessage(chatId, '❌ Помилка скрипта: ' + err.toString());
+    return HtmlService.createHtmlOutput('Error');
   }
 }
 
-// ── Введення токена і chat_id (запускати вручну) ─────────────────
-// Зберігає TOKEN і масив CHAT_IDS в Script Properties
-function setupTelegramCredentials() {
-  const ui = SpreadsheetApp.getUi();
+// Функція відправки (змінено на HTML для стабільності)
+function sendTelegramMessage(chatId, text) {
+  var token = PropertiesService.getScriptProperties().getProperty('TG_BOT_TOKEN');
+  if (!token || !chatId || !text) return;
 
-  // Крок 1: TOKEN
-  const tokenResp = ui.prompt(
-    '🤖 Telegram Bot — Крок 1/2',
-    'Введи Bot Token (від @BotFather):\n\nПриклад: 123456789:AAF...',
-    ui.ButtonSet.OK_CANCEL
-  );
-  if (tokenResp.getSelectedButton() !== ui.Button.OK) return;
-  const token = tokenResp.getResponseText().trim();
-  if (!token) { ui.alert('Token не може бути порожнім'); return; }
+  var MAX_LEN = 3800; // з запасом від ліміту 4096
 
-  // Перевіряємо токен одразу
-  const me = _tgRequest('getMe', {}, token);
-  if (!me || !me.ok) {
-    ui.alert('❌ Невірний Token. Перевір і спробуй знову.\n' + JSON.stringify(me));
+  // Якщо текст вміщується — надсилаємо одразу
+  if (text.length <= MAX_LEN) {
+    _tgRawSend(chatId, text, token);
     return;
   }
 
-  // Крок 2: Chat IDs (можна кілька через кому)
-  const existingChats = _tgGetChats();
-  const chatResp = ui.prompt(
-    '🤖 Telegram Bot — Крок 2/2',
-    'Введи Chat ID або кілька через кому:\n' +
-    '(мама, тато, бабуся — кожен має написати /start боту @' + me.result.username + ')\n\n' +
-    'Як отримати Chat ID:\n' +
-    '1. Напиши /start боту\n' +
-    '2. Відкрий: https://api.telegram.org/bot' + token + '/getUpdates\n' +
-    '3. Знайди "chat":{"id":XXXXXX}\n\n' +
-    (existingChats.length ? 'Поточні чати: ' + existingChats.join(', ') + '\n(залиш порожнім щоб не змінювати)' : ''),
-    ui.ButtonSet.OK_CANCEL
-  );
-  if (chatResp.getSelectedButton() !== ui.Button.OK) return;
+  // Розбиваємо по рядках щоб не розривати слова/форматування
+  var lines  = text.split('\n');
+  var chunk  = '';
 
-  const raw = chatResp.getResponseText().trim();
-  let chats;
-  if (!raw && existingChats.length) {
-    chats = existingChats; // не змінюємо якщо поле порожнє
-  } else if (!raw) {
-    ui.alert('Chat ID не може бути порожнім'); return;
-  } else {
-    chats = raw.split(',').map(s => s.trim()).filter(Boolean);
-  }
+  lines.forEach(function(line) {
+    // +1 для символу \n
+    if ((chunk + '\n' + line).length > MAX_LEN) {
+      // Поточний chunk готовий — надсилаємо
+      if (chunk) _tgRawSend(chatId, chunk.trim(), token);
+      chunk = line;
+    } else {
+      chunk = chunk ? chunk + '\n' + line : line;
+    }
+  });
 
-  // Зберігаємо
-  const props = PropertiesService.getScriptProperties();
-  props.setProperty(TG_PROP_TOKEN, token);
-  _tgSetChats(chats);
-
-  ui.alert(
-    '✅ Успішно!\n' +
-    'Бот: @' + me.result.username + '\n' +
-    'Чатів підключено: ' + chats.length + '\n' +
-    chats.map((c,i) => '  ' + (i+1) + '. ' + c).join('\n') +
-    '\n\nТепер запусти setupTelegramTriggers()'
-  );
+  // Залишок
+  if (chunk.trim()) _tgRawSend(chatId, chunk.trim(), token);
 }
 
-// ── Додати новий чат без перевстановлення токена ─────────────────
-function addTelegramChat() {
-  const ui    = SpreadsheetApp.getUi();
-  const token = PropertiesService.getScriptProperties().getProperty(TG_PROP_TOKEN);
-  if (!token) { ui.alert('Спочатку запусти setupTelegramCredentials()'); return; }
-
-  const me = _tgRequest('getMe', {}, token);
-  const botName = me && me.ok ? '@' + me.result.username : 'бот';
-
-  const resp = ui.prompt(
-    '➕ Додати чат',
-    'Нова людина має написати /start боту ' + botName + '\n\n' +
-    'Потім відкрий: https://api.telegram.org/bot' + token + '/getUpdates\n' +
-    'і знайди її "chat":{"id":XXXXXX}\n\n' +
-    'Введи Chat ID:',
-    ui.ButtonSet.OK_CANCEL
-  );
-  if (resp.getSelectedButton() !== ui.Button.OK) return;
-  const newId = resp.getResponseText().trim();
-  if (!newId) return;
-
-  const chats = _tgGetChats();
-  if (chats.includes(newId)) { ui.alert('Цей чат вже є в списку'); return; }
-  chats.push(newId);
-  _tgSetChats(chats);
-
-  // Вітаємо новий чат
-  _tgSend('👋 Тебе підключено до бота *Маленький Герой*!\nНадішли /help для команд.', token, newId);
-  ui.alert('✅ Чат ' + newId + ' додано!\nВсього чатів: ' + chats.length);
-}
-
-// ── Видалити чат зі списку ───────────────────────────────────────
-function removeTelegramChat() {
-  const ui    = SpreadsheetApp.getUi();
-  const chats = _tgGetChats();
-  if (!chats.length) { ui.alert('Список чатів порожній'); return; }
-
-  const resp = ui.prompt(
-    '🗑 Видалити чат',
-    'Поточні чати:\n' + chats.map((c,i) => (i+1)+'. '+c).join('\n') +
-    '\n\nВведи Chat ID для видалення:',
-    ui.ButtonSet.OK_CANCEL
-  );
-  if (resp.getSelectedButton() !== ui.Button.OK) return;
-  const removeId = resp.getResponseText().trim();
-  const filtered = chats.filter(c => c !== removeId);
-  if (filtered.length === chats.length) { ui.alert('ID не знайдено: ' + removeId); return; }
-  _tgSetChats(filtered);
-  ui.alert('✅ Чат видалено. Залишилось: ' + filtered.length);
-}
-
-// ── Реєстрація Webhook (запускати після кожного редеплою) ────────
-// Telegram надсилатиме всі повідомлення миттєво на URL Web App.
-function registerTelegramWebhook() {
-  const props = PropertiesService.getScriptProperties();
-  const token = props.getProperty(TG_PROP_TOKEN);
-  if (!token) {
-    Logger.log('❌ Немає TOKEN — спочатку запусти setupTelegramCredentials()');
-    return;
-  }
-
-  // URL поточного Web App деплою
-  const url = ScriptApp.getService().getUrl();
-  if (!url) {
-    Logger.log('❌ Web App не задеплоєно. Deploy → New deployment → Web App');
-    return;
-  }
-
-  const res = _tgRequest('setWebhook', { url }, token);
-
-  if (res && res.ok) {
-    Logger.log('✓ Webhook зареєстровано: ' + url);
-    _tgBroadcast(
-      '⚡ Webhook підключено — бот відповідає *миттєво*!\n\n' +
-      'Надішли /help для команд.'
-    );
-  } else {
-    Logger.log('❌ Webhook помилка: ' + JSON.stringify(res));
+// Внутрішня функція — один запит без перевірки довжини
+function _tgRawSend(chatId, text, token) {
+  var apiUrl = 'https://api.telegram.org/bot' + token + '/sendMessage';
+  try {
+    UrlFetchApp.fetch(apiUrl, {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify({
+        chat_id   : chatId,
+        text      : text,
+        parse_mode: 'HTML'
+      }),
+      muteHttpExceptions: true
+    });
+  } catch(e) {
+    console.error('_tgRawSend error: ' + e.toString());
   }
 }
 
-// ── Перевірити поточний webhook ──────────────────────────────────
-function checkTelegramWebhook() {
-  const token = PropertiesService.getScriptProperties().getProperty(TG_PROP_TOKEN);
-  if (!token) { Logger.log('Немає TOKEN'); return; }
-  const res = _tgRequest('getWebhookInfo', {}, token);
-  Logger.log('Webhook info: ' + JSON.stringify(res, null, 2));
+// ── Ранкове нагадування 08:00 ────────────────────────────────────
+function tgDailyReminder() {
+  var token  = PropertiesService.getScriptProperties().getProperty('TG_BOT_TOKEN');
+  var chatId = PropertiesService.getScriptProperties().getProperty('TG_CHAT_ID');
+  if (!token || !chatId) return;
+
+  // Авто-оновлення нагадувань перед відправкою
+  try { autoGenerateReminders(); } catch(e) {}
+
+  var text = '🌅 <b>Доброго ранку!</b>\n\n';
+
+  // ── Нагадування на сьогодні ──────────────────────────────────
+  try {
+    var todayRems = getTodayReminders().reminders || [];
+    if (todayRems.length) {
+      text += '🔔 <b>Сьогодні ' + todayRems.length + ' нагадування:</b>\n';
+      todayRems.slice(0, 6).forEach(function(r) {
+        var icon = r.type ? r.type.split(' ')[0] : '📋';
+        text += icon + ' ' + r.text +
+          (r.time ? ' о ' + r.time : '') + '\n';
+      });
+      text += '\n';
+    }
+  } catch(e) {}
+
+  // ── Прострочені нагадування ──────────────────────────────────
+  try {
+    var allRems = getReminders().reminders || [];
+    var overdue = allRems.filter(function(r) { return r.isOverdue; });
+    if (overdue.length) {
+      text += '⚠️ <b>Прострочених: ' + overdue.length + '</b>\n';
+      overdue.slice(0, 3).forEach(function(r) {
+        text += '• ' + r.text + ' [' + r.date + ']\n';
+      });
+      text += '\n';
+    }
+  } catch(e) {}
+
+  // ── Ліки на контролі ─────────────────────────────────────────
+  var meds      = getMedicines();
+  var shortMeds = (meds || []).filter(function(m) {
+    var qty  = parseFloat(m.qty)        || 0;
+    var dose = parseFloat(m.dosePerUse) || 1;
+    return dose > 0 && qty < dose * 3;
+  });
+  if (shortMeds.length) {
+    text += '💊 <b>Ліки на контролі:</b>\n';
+    shortMeds.forEach(function(m) {
+      var qty  = parseFloat(m.qty) || 0;
+      var dose = parseFloat(m.dosePerUse) || 1;
+      var warn = qty <= 0
+        ? ' ⛔ закінчились'
+        : ' ⚠️ ~' + Math.floor(qty / dose) + ' доз';
+      text += '• ' + m.name + warn + '\n';
+    });
+    text += '\n';
+  }
+
+  text += '/reminders | /next — ліки | /shop — покупки';
+
+  sendTelegramMessage(chatId, text);
 }
 
-// ── Видалити webhook (якщо треба повернутись до polling) ─────────
-function deleteTelegramWebhook() {
-  const token = PropertiesService.getScriptProperties().getProperty(TG_PROP_TOKEN);
-  if (!token) { Logger.log('Немає TOKEN'); return; }
-  const res = _tgRequest('deleteWebhook', {}, token);
-  Logger.log('deleteWebhook: ' + JSON.stringify(res));
+// ── Вечірня перевірка 20:00 ──────────────────────────────────────
+function tgEveningCheck() {
+  var token  = PropertiesService.getScriptProperties().getProperty('TG_BOT_TOKEN');
+  var chatId = PropertiesService.getScriptProperties().getProperty('TG_CHAT_ID');
+  if (!token || !chatId) return;
+
+  var hasContent = false;
+  var text = '🌙 <b>Вечірня перевірка:</b>\n\n';
+
+  // Нестача ліків
+  var meds      = getMedicines();
+  var shortages = meds.filter(function(m) {
+    return (parseFloat(m.qty) || 0) < (parseFloat(m.dosePerUse) || 1) * 2;
+  });
+  if (shortages.length) {
+    hasContent = true;
+    text += '⚠️ <b>Нестача ліків:</b>\n';
+    shortages.forEach(function(m) {
+      text += '• ' + m.name + ' — залишок: ' + m.qty + '\n';
+    });
+    text += '\n';
+  }
+
+  // Термінові покупки
+  var shopRes = getShoppingList();
+  var urgent  = (shopRes.items || []).filter(function(i) {
+    return i.priority <= 2 && i.status !== 'куплено';
+  });
+  if (urgent.length) {
+    hasContent = true;
+    text += '🔴 <b>Термінові покупки:</b>\n';
+    urgent.slice(0, 5).forEach(function(i) {
+      var qty = i.qty && i.qty !== '1' ? ' ' + i.qty : '';
+      text += '• ' + i.name + qty + '\n';
+    });
+    if (urgent.length > 5) text += '<i>...і ще ' + (urgent.length - 5) + '</i>\n';
+    text += '\n';
+  }
+
+  if (!hasContent) return; // все добре — не турбуємо
+
+  text += '/shop — список | /shortage — ліки';
+  sendTelegramMessage(chatId, text);
 }
 
-// ── Встановлення тригерів (тільки таймерні — БЕЗ polling) ────────
-function setupTelegramTriggers() {
-  // Видаляємо старі Telegram-тригери включно з polling
+function tgMedReminder() {
+  var props  = PropertiesService.getScriptProperties();
+  var token  = props.getProperty('TG_BOT_TOKEN');
+  var chatId = props.getProperty('TG_CHAT_ID');
+  if (!token || !chatId) return;
+
+  var remindMin = parseInt(props.getProperty('TG_MED_REMIND_MIN')) || 30;
+  var kyivStr   = Utilities.formatDate(new Date(), 'Europe/Kiev', 'HH:mm');
+  var todayStr  = Utilities.formatDate(new Date(), 'Europe/Kiev', 'yyyy-MM-dd');
+  var nowMin    = _timeToMin(kyivStr);
+
+  var rxRes  = getPrescriptions();
+  var active = (rxRes.items || []).filter(function(rx) {
+    return rx.active && _isTodayActive(rx);
+  });
+  if (!active.length) return;
+
+  var cache = CacheService.getScriptCache();
+
+  active.forEach(function(rx) {
+    (rx.times || []).forEach(function(t) {
+      if (!t.time) return;
+      var tMin = _timeToMin(t.time);
+      var diff = tMin - nowMin;
+
+      // Нагадування ЗА N хвилин
+      if (diff >= remindMin - 7 && diff <= remindMin + 7) {
+        var keyBefore = 'rxb_' + todayStr + '_' + rx.id + '_' + t.time;
+        if (!cache.get(keyBefore)) {
+          var text = '⏰ <b>Скоро приймати ліки</b>\n\n';
+          text += '💊 <b>' + rx.medicineName + '</b> — ' + rx.dose + ' (' + rx.form + ')\n';
+          text += '🕐 Прийом о <b>' + t.time + '</b> — через ' + diff + ' хв';
+          if (t.note || rx.note) text += '\n📋 ' + (t.note || rx.note);
+          sendTelegramMessage(chatId, text);
+          cache.put(keyBefore, '1', 86400);
+        }
+      }
+
+      // Нагадування В МОМЕНТ прийому (вікно ±7 хв від нуля)
+      if (diff >= -7 && diff <= 7) {
+        var keyNow = 'rxn_' + todayStr + '_' + rx.id + '_' + t.time;
+        if (!cache.get(keyNow)) {
+          var text2 = '🔔 <b>Час приймати ліки!</b>\n\n';
+          text2 += '💊 <b>' + rx.medicineName + '</b> — ' + rx.dose + ' (' + rx.form + ')\n';
+          text2 += '🕐 ' + t.time;
+          if (t.note || rx.note) text2 += '\n📋 ' + (t.note || rx.note);
+          sendTelegramMessage(chatId, text2);
+          cache.put(keyNow, '1', 86400);
+        }
+      }
+    });
+  });
+}
+
+// ── Встановити тригери (запустити один раз вручну) ───────────────
+function setupBotTriggers() {
+  // Видаляємо старі щоб не дублювались
   ScriptApp.getProjectTriggers()
-    .filter(t => ['tgDailyReminder','tgEveningCheck','tgPollUpdates'].includes(t.getHandlerFunction()))
-    .forEach(t => ScriptApp.deleteTrigger(t));
+    .filter(function(t) {
+      return t.getHandlerFunction() === 'tgDailyReminder' ||
+             t.getHandlerFunction() === 'tgEveningCheck';
+    })
+    .forEach(function(t) { ScriptApp.deleteTrigger(t); });
 
-  // 08:00 — ранкове нагадування про ліки
   ScriptApp.newTrigger('tgDailyReminder')
     .timeBased().atHour(8).everyDays(1).inTimezone('Europe/Kiev').create();
 
-  // 20:00 — вечірня перевірка нестачі
   ScriptApp.newTrigger('tgEveningCheck')
     .timeBased().atHour(20).everyDays(1).inTimezone('Europe/Kiev').create();
 
-  // tgPollUpdates більше НЕ додається — команди обробляє doPost (webhook)
+  ScriptApp.newTrigger('tgMedReminder')
+    .timeBased().everyMinutes(15).create();
 
-  Logger.log('✓ Тригери встановлено: 08:00 та 20:00');
-  Logger.log('  Webhook для команд → запусти registerTelegramWebhook()');
-  _tgBroadcast(
-    '🔔 Тригери встановлено!\n\n' +
-    '• 08:00 — розклад ліків\n' +
-    '• 20:00 — нестача та покупки\n\n' +
-    '_Команди працюють через webhook миттєво._'
-  );
+  // Щоденна авто-синхронізація нагадувань о 07:30
+  ScriptApp.getProjectTriggers()
+    .filter(function(t) {
+      return t.getHandlerFunction() === 'dailyAutoSync';
+    })
+    .forEach(function(t) { ScriptApp.deleteTrigger(t); });
+
+  ScriptApp.newTrigger('dailyAutoSync')
+    .timeBased().atHour(7).nearMinute(30)
+    .everyDays(1).inTimezone('Europe/Kiev').create();
+
+  Logger.log('✓ Тригери встановлено: 07:30, 08:00, 20:00 і кожні 15 хв');
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  ТРИГЕРНІ ФУНКЦІЇ
-// ═══════════════════════════════════════════════════════════════
-
-// 08:00 — ліки на сьогодні
-function tgDailyReminder() {
-  try {
-    const blocks = getPrescriptionsDayBlocks(getSpreadsheet());
-    if (!blocks.length) return; // сьогодні ліків немає
-
-    const lines = blocks.map(b => {
-      const time = b.time ? ` · _${b.time}_` : '';
-      return `💊 *${b.name}*${time}`;
-    });
-
-    const today = Utilities.formatDate(new Date(), 'Europe/Kiev', 'dd.MM.yyyy');
-    _tgBroadcast(
-      `🌅 *Доброго ранку! Ліки на ${today}:*\n\n` +
-      lines.join('\n') +
-      '\n\n/shop — список покупок\n/shortage — нестача ліків'
-    );
-  } catch(e) {
-    Logger.log('tgDailyReminder error: ' + e);
+function setupReminders(ss) {
+  initSheet(ss, REM_SHEET, REM_HEADERS);
+  Logger.log('✓ Reminders: аркуш готовий');
+}// Щоденна авто-синхронізація (тригер 07:30)
+function dailyAutoSync() {
+  try { autoGenerateReminders(); } catch(e) {
+    Logger.log('dailyAutoSync error: ' + e);
   }
 }
 
-// 20:00 — вечірня перевірка
-function tgEveningCheck() {
-  try {
-    let msg = '🌙 *Вечірня перевірка*\n\n';
-    let hasContent = false;
-
-    // Нестача ліків
-    const shortRes = getPrescriptionShortages();
-    if (shortRes.shortages && shortRes.shortages.length) {
-      hasContent = true;
-      msg += '⚠️ *Нестача ліків:*\n';
-      shortRes.shortages.forEach(s => {
-        const reason = s.reason === 'absent' ? 'відсутні' :
-                       s.reason === 'empty'  ? 'закінчились' :
-                       `не вистачає ${s.deficit !== null ? Math.ceil(s.deficit) + ' доз' : ''}`;
-        msg += `• ${s.medicineName} — ${reason}\n`;
-      });
-      msg += '\n';
-    }
-
-    // Покупки з найвищим пріоритетом
-    const shopRes = getShoppingForTelegram();
-    const urgent  = (shopRes.items || []).filter(i => i.priority <= 2 && i.status !== 'куплено');
-    if (urgent.length) {
-      hasContent = true;
-      msg += '🛒 *Термінові покупки:*\n';
-      urgent.slice(0, 8).forEach(i => {
-        const st = i.status === 'беру' ? ' _(беруть)_' : '';
-        msg += `• ${i.name}${i.qty !== '1' ? ' × ' + i.qty : ''}${st}\n`;
-      });
-      if (urgent.length > 8) msg += `_...і ще ${urgent.length - 8}_\n`;
-      msg += '\n';
-    }
-
-    if (!hasContent) return; // все добре, не турбуємо
-
-    msg += '/shop — повний список\n/shortage — всі нестачі';
-    _tgBroadcast(msg);
-  } catch(e) {
-    Logger.log('tgEveningCheck error: ' + e);
-  }
+function getTelegramPatches() {
+  return [
+    // { v: '3.X.0', desc: 'Telegram: ...', fn: function(ss) { ... } },
+  ];
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  ОБРОБКА КОМАНД
-// ═══════════════════════════════════════════════════════════════
 
-function tgPollUpdates() {
-  try {
-    const props  = PropertiesService.getScriptProperties();
-    const token  = props.getProperty(TG_PROP_TOKEN);
-    const chats  = _tgGetChats();
-    if (!token || !chats.length) return;
 
-    const offset  = parseInt(props.getProperty(TG_PROP_OFFSET) || '0');
-    const updates = _tgRequest('getUpdates', { offset, timeout: 0 }, token);
-    if (!updates || !updates.ok || !updates.result.length) return;
-
-    updates.result.forEach(upd => {
-      const msg  = upd.message || upd.edited_message;
-      if (!msg) return;
-
-      const incomingChatId = String(msg.chat.id);
-
-      // Приймаємо лише від авторизованих чатів
-      if (!chats.includes(incomingChatId)) {
-        Logger.log('tgPollUpdates: відхилено чат ' + incomingChatId);
-        return;
-      }
-
-      const text = (msg.text || '').trim();
-      // Відповідаємо тому самому чату хто написав
-      _tgHandleCommand(text, token, incomingChatId);
-    });
-
-    // Зберігаємо offset щоб не обробляти повторно
-    const lastId = updates.result[updates.result.length - 1].update_id;
-    props.setProperty(TG_PROP_OFFSET, String(lastId + 1));
-  } catch(e) {
-    Logger.log('tgPollUpdates error: ' + e);
-  }
-}
-
-function _tgHandleCommand(text, token, chatId) {
-  const cmd = text.split(' ')[0].toLowerCase().replace('@', '');
-
-  // ── /start, /help ──────────────────────────────────────────
-  if (cmd === '/start' || cmd === '/help') {
-    _tgSend(
-      '🦁 *Маленький Герой — Команди*\n\n' +
-      '📋 *Покупки*\n' +
-      '/shop — повний список покупок\n' +
-      '/shop\\_urgent — тільки термінові\n' +
-      '/bought \\<id\\> — відмітити куплено\n' +
-      '/take \\<id\\> — відмітити "беру"\n' +
-      '/add \\<назва\\> — додати покупку\n\n' +
-      '💊 *Ліки*\n' +
-      '/meds — ліки на сьогодні\n' +
-      '/shortage — нестача ліків\n\n' +
-      '📊 *Інше*\n' +
-      '/baby — прогрес пакунку малюка\n' +
-      '/status — зведення по всіх модулях'
-    );
-    return;
-  }
-
-  // ── /shop ──────────────────────────────────────────────────
-  if (cmd === '/shop' || cmd === '/shop_urgent') {
-    const res   = getShoppingForTelegram();
-    const items = (res.items || []).filter(i =>
-      cmd === '/shop_urgent' ? i.priority <= 2 : true
-    );
-
-    if (!items.length) {
-      _tgSend('🛒 Список покупок порожній!', token, chatId);
-      return;
-    }
-
-    const prioEmoji = { 1:'🔴', 2:'🟠', 3:'🟡', 4:'🟢' };
-    const statusMark = { 'потрібно':'', 'беру':'👜', 'куплено':'✅' };
-
-    // Групуємо за пріоритетом
-    const byPrio = {};
-    items.forEach(i => {
-      const p = i.priority || 3;
-      if (!byPrio[p]) byPrio[p] = [];
-      byPrio[p].push(i);
-    });
-
-    let msg = '🛒 *Список покупок:*\n\n';
-    [1,2,3,4].forEach(p => {
-      if (!byPrio[p]) return;
-      const label = { 1:'Терміново', 2:'Важливо', 3:'Середній', 4:'Низький' }[p];
-      msg += `${prioEmoji[p]} *${label}:*\n`;
-      byPrio[p].forEach(i => {
-        const qty  = i.qty && i.qty !== '1' ? ` × ${i.qty}` : '';
-        const st   = statusMark[i.status] || '';
-        const note = i.note ? ` _(${i.note})_` : '';
-        // Короткий ID для команд
-        const shortId = i.id.replace('sh_','').slice(-6);
-        msg += `${st} ${i.name}${qty}${note} — \`${shortId}\`\n`;
-      });
-      msg += '\n';
-    });
-
-    msg += '_/bought \\<id\\> — куплено_\n_/take \\<id\\> — беру_';
-    _tgSend(msg, token, chatId);
-    return;
-  }
-
-  // ── /bought <id>, /take <id> ───────────────────────────────
-  if (cmd === '/bought' || cmd === '/take') {
-    const parts   = text.split(' ');
-    const shortId = parts[1] ? parts[1].trim() : '';
-    if (!shortId) {
-      _tgSend('Вкажи ID: /bought 123abc', token, chatId);
-      return;
-    }
-
-    // Знаходимо повний ID по короткому суфіксу
-    const res  = getShoppingForTelegram();
-    const item = (res.items || []).find(i => i.id.endsWith(shortId));
-    if (!item) {
-      _tgSend(`❌ Позицію \`${shortId}\` не знайдено`, token, chatId);
-      return;
-    }
-
-    const newStatus = cmd === '/bought' ? 'куплено' : 'беру';
-    const upd = updateShoppingStatus(item.id, newStatus);
-    if (upd.status === 'ok') {
-      const mark = newStatus === 'куплено' ? '✅' : '👜';
-      _tgSend(`${mark} *${item.name}* — ${newStatus}`, token, chatId);
-    } else {
-      _tgSend('❌ Помилка оновлення: ' + (upd.message || ''), token, chatId);
-    }
-    return;
-  }
-
-  // ── /add <назва> ───────────────────────────────────────────
-  if (cmd === '/add') {
-    const name = text.slice(4).trim();
-    if (!name) { _tgSend('Вкажи назву: /add Підгузки', token, chatId); return; }
-    const res = addShoppingItem({ name, source: 'telegram', priority: 3 });
-    if (res.status === 'ok') {
-      _tgSend(`✅ *${name}* додано до списку покупок`, token, chatId);
-    } else {
-      _tgSend('❌ Помилка: ' + (res.message || ''), token, chatId);
-    }
-    return;
-  }
-
-  // ── /meds ──────────────────────────────────────────────────
-  if (cmd === '/meds') {
-    const blocks = getPrescriptionsDayBlocks(getSpreadsheet());
-    if (!blocks.length) {
-      _tgSend('💊 Сьогодні ліків за розкладом немає', token, chatId);
-      return;
-    }
-    const today = Utilities.formatDate(new Date(), 'Europe/Kiev', 'dd.MM.yyyy');
-    const lines = blocks.map(b => {
-      const time = b.time ? ` · _${b.time}_` : '';
-      return `💊 *${b.name}*${time}`;
-    });
-    _tgSend(`💊 *Ліки на ${today}:*\n\n` + lines.join('\n'), token, chatId);
-    return;
-  }
-
-  // ── /shortage ──────────────────────────────────────────────
-  if (cmd === '/shortage') {
-    const res = getPrescriptionShortages();
-    if (!res.shortages || !res.shortages.length) {
-      _tgSend('✅ Нестачі ліків немає!', token, chatId);
-      return;
-    }
-    let msg = '⚠️ *Нестача ліків:*\n\n';
-    res.shortages.forEach(s => {
-      const reason = s.reason === 'absent' ? '⛔ відсутні в аптечці' :
-                     s.reason === 'empty'  ? '⛔ закінчились' :
-                     `⚠ потрібно ще ${s.deficit !== null ? Math.ceil(s.deficit) : '?'} доз`;
-      msg += `💊 *${s.medicineName}* — ${reason}\n`;
-      if (s.inStock !== null && s.remainingDoses !== null) {
-        msg += `   є: ${s.inStock} · потрібно: ${Math.ceil(s.remainingDoses)}\n`;
-      }
-    });
-    msg += '\n_/add <назва> — додати в покупки_';
-    _tgSend(msg, token, chatId);
-    return;
-  }
-
-  // ── /baby ──────────────────────────────────────────────────
-  if (cmd === '/baby') {
-    const res   = getBabyPrep();
-    const total = res.items.length;
-    const have  = res.items.filter(i => i.have).length;
-    const pct   = total ? Math.round(have / total * 100) : 0;
-    const bar   = _progressBar(pct);
-
-    let msg = `🍼 *Пакунок малюка:*\n${bar} ${pct}%\n${have} з ${total} позицій\n\n`;
-
-    // Топ-5 не куплених з найвищим пріоритетом
-    const missing = res.items.filter(i => !i.have).sort((a,b) => a.priority - b.priority);
-    if (missing.length) {
-      msg += '❌ *Ще не готово (пріоритетні):*\n';
-      missing.slice(0, 5).forEach(i => {
-        msg += `• ${i.name}\n`;
-      });
-      if (missing.length > 5) msg += `_...і ще ${missing.length - 5}_\n`;
-    } else {
-      msg += '🎉 *Всі позиції готові!*';
-    }
-
-    _tgSend(msg, token, chatId);
-    return;
-  }
-
-  // ── /status ────────────────────────────────────────────────
-  if (cmd === '/status') {
-    const shop    = getShoppingForTelegram();
-    const need    = (shop.items || []).filter(i => i.status === 'потрібно').length;
-    const taking  = (shop.items || []).filter(i => i.status === 'беру').length;
-    const short   = getPrescriptionShortages();
-    const meds    = getPrescriptionsDayBlocks(getSpreadsheet());
-    const baby    = getBabyPrep();
-    const bTotal  = baby.items.length;
-    const bHave   = baby.items.filter(i => i.have).length;
-
-    _tgSend(
-      '📊 *Зведення:*\n\n' +
-      `🛒 Покупки: ${need} потрібно, ${taking} беруть\n` +
-      `💊 Нестача ліків: ${short.shortages ? short.shortages.length : 0}\n` +
-      `💊 Ліків сьогодні: ${meds.length} прийомів\n` +
-      `🍼 Пакунок: ${bHave}/${bTotal} ` +
-      (bTotal ? `(${Math.round(bHave/bTotal*100)}%)` : ''),
-      token, chatId
-    );
-    return;
-  }
-
-  // ── Невідома команда ───────────────────────────────────────
-  if (text.startsWith('/')) {
-    _tgSend('❓ Невідома команда. Надішли /help', token, chatId);
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════
-//  УТИЛІТИ
-// ═══════════════════════════════════════════════════════════════
-
-// _tgSend — надіслати одному чату (відповідь на команду)
-function _tgSend(text, token, chatId) {
-  try {
-    const props = PropertiesService.getScriptProperties();
-    const t     = token  || props.getProperty(TG_PROP_TOKEN);
-    const c     = chatId || _tgGetChats()[0]; // дефолт — перший чат
-    if (!t || !c) { Logger.log('tgSend: немає token/chatId'); return; }
-    _tgRequest('sendMessage', {
-      chat_id    : c,
-      text       : text,
-      parse_mode : 'Markdown'
-    }, t);
-  } catch(e) {
-    Logger.log('tgSend error: ' + e);
-  }
-}
-
-// _tgBroadcast — надіслати ВСІМ підключеним чатам (тригери, сповіщення)
-function _tgBroadcast(text, token) {
-  try {
-    const props  = PropertiesService.getScriptProperties();
-    const t      = token || props.getProperty(TG_PROP_TOKEN);
-    const chats  = _tgGetChats();
-    if (!t || !chats.length) { Logger.log('tgBroadcast: немає token/chats'); return; }
-    chats.forEach(c => {
-      _tgRequest('sendMessage', {
-        chat_id    : c,
-        text       : text,
-        parse_mode : 'Markdown'
-      }, t);
-    });
-  } catch(e) {
-    Logger.log('tgBroadcast error: ' + e);
-  }
-}
-
-function _tgRequest(method, params, token) {
-  try {
-    const t   = token || PropertiesService.getScriptProperties().getProperty(TG_PROP_TOKEN);
-    if (!t) return null;
-    const url = 'https://api.telegram.org/bot' + t + '/' + method;
-    const res = UrlFetchApp.fetch(url, {
-      method     : 'post',
-      contentType: 'application/json',
-      payload    : JSON.stringify(params),
-      muteHttpExceptions: true
-    });
-    return JSON.parse(res.getContentText());
-  } catch(e) {
-    Logger.log('tgRequest error (' + method + '): ' + e);
-    return null;
-  }
-}
-
-// Прогрес-бар текстовий: ████░░░░ 75%
-function _progressBar(pct) {
-  const filled = Math.round(pct / 10);
-  return '█'.repeat(filled) + '░'.repeat(10 - filled);
-}
-
-// ── Публічна функція для ручного надсилання з UI ─────────────────
-// Можна викликати з Apps Script для тестів
-function tgSendTest() {
-  const chats = _tgGetChats();
-  _tgBroadcast('🧪 Тест! Бот працює. Підключено чатів: ' + chats.length + '\nНадішли /help для команд.');
-}
+// ── Читання ───────────────────────────────────────────────────

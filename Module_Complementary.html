@@ -1,0 +1,375 @@
+<!-- ══ MODULE: Complementary — Прикорм ══════════════════════════
+     Підключення: 'Complementary' в ACTIVE_MODULES
+     Вкладка: showSection('complementary')
+     Автоховається: вік > 18 міс або всі страви спробовані
+     ══════════════════════════════════════════════════════════════ -->
+<style>
+.cf-grid {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;
+}
+.cf-tile {
+  position: relative;
+  width: calc(33% - 6px);
+  min-height: 72px;
+  border-radius: 12px;
+  padding: 8px;
+  cursor: pointer;
+  transition: var(--tr);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 1px solid rgba(255,255,255,.08);
+  background: rgba(255,255,255,.03);
+  user-select: none;
+}
+.cf-tile:active { transform: scale(.96); }
+
+/* Стан: спробовано і безпечно */
+.cf-tile.tried {
+  background: rgba(112,201,71,.12);
+  border-color: rgba(112,201,71,.35);
+}
+/* Стан: алерген */
+.cf-tile.allergen {
+  background: rgba(255,107,107,.10);
+  border-color: var(--danger);
+  border-width: 2px;
+  box-shadow: 0 0 0 1px rgba(255,107,107,.3);
+}
+/* Стан: не спробовано */
+.cf-tile.untried {
+  opacity: .85;
+}
+
+.cf-tile-emoji { font-size: 22px; margin-bottom: 3px; }
+.cf-tile-name  {
+  font-size: 10px; font-weight: 700; color: var(--text);
+  line-height: 1.3;
+}
+.cf-tile-age   { font-size: 9px; color: var(--soft); margin-top: 2px; }
+.cf-tile-badge {
+  position: absolute; top: 4px; right: 4px;
+  font-size: 11px; line-height: 1;
+}
+
+/* Категорія */
+.cf-category-title {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 11px; font-weight: 600;
+  color: var(--sky); text-transform: uppercase;
+  letter-spacing: 1px; margin: 12px 0 8px;
+}
+
+/* Легенда */
+.cf-legend {
+  display: flex; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.cf-legend-item {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 11px; color: var(--soft);
+}
+.cf-legend-dot {
+  width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0;
+}
+
+/* Модальне вікно */
+.cf-modal-overlay {
+  position: fixed; inset: 0; z-index: 500;
+  background: rgba(0,0,0,.7);
+  display: flex; align-items: flex-end;
+  animation: fadeUp .25s ease;
+}
+.cf-modal {
+  background: var(--card);
+  border-radius: 20px 20px 0 0;
+  padding: 20px 20px 32px;
+  width: 100%; max-width: 480px;
+  margin: 0 auto;
+}
+.cf-modal-title {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 14px; font-weight: 800;
+  color: var(--text); margin-bottom: 4px;
+}
+.cf-modal-sub { font-size: 12px; color: var(--soft); margin-bottom: 16px; }
+.cf-modal-btns { display: flex; flex-direction: column; gap: 8px; }
+.cf-modal-btn {
+  width: 100%; padding: 13px; border-radius: 12px;
+  border: none; cursor: pointer;
+  font-family: 'Nunito', sans-serif;
+  font-size: 14px; font-weight: 700;
+  transition: var(--tr);
+}
+.cf-modal-btn:active { transform: scale(.98); }
+.cf-modal-btn-try      { background: var(--grass); color: #fff; }
+.cf-modal-btn-allergen { background: var(--danger); color: #fff; }
+.cf-modal-btn-schedule { background: var(--sky); color: #fff; }
+.cf-modal-btn-cancel   { background: rgba(255,255,255,.07); color: var(--soft); }
+.cf-modal-btn-reset    { background: rgba(255,255,255,.05); color: var(--danger); font-size:12px; }
+</style>
+
+<!-- HTML -->
+<div class="section" id="sec-complementary">
+  <div class="section-title">🥕 Прикорм</div>
+
+  <div class="card" id="cfAgeBlock" style="display:none;border-color:rgba(255,183,3,.25)">
+    <div class="card-title">ℹ️ Прикорм завершено</div>
+    <div class="card-text" id="cfAgeMsg"></div>
+  </div>
+
+  <!-- Прогрес -->
+  <div class="day-progress" id="cfProgress" style="display:none">
+    <div class="prog-text">
+      <div class="prog-label">Спробовано</div>
+      <div class="prog-val" id="cfProgressVal">0 / 0</div>
+      <div style="font-size:11px;color:var(--soft);margin-top:3px" id="cfProgressSub"></div>
+    </div>
+    <svg class="progress-ring" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="6"/>
+      <circle id="cfProgCircle" cx="32" cy="32" r="26" fill="none" stroke="#70C947"
+        stroke-dasharray="163.4" stroke-dashoffset="163.4" stroke-linecap="round"
+        transform="rotate(-90 32 32)" style="transition:stroke-dashoffset .6s ease"/>
+    </svg>
+  </div>
+
+  <!-- Легенда -->
+  <div class="cf-legend" id="cfLegend" style="display:none">
+    <div class="cf-legend-item">
+      <div class="cf-legend-dot" style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15)"></div>
+      Не пробували
+    </div>
+    <div class="cf-legend-item">
+      <div class="cf-legend-dot" style="background:rgba(112,201,71,.25);border:1px solid rgba(112,201,71,.4)"></div>
+      Спробовано
+    </div>
+    <div class="cf-legend-item">
+      <div class="cf-legend-dot" style="background:rgba(255,107,107,.2);border:2px solid var(--danger)"></div>
+      Алерген / реакція
+    </div>
+  </div>
+
+  <div id="cfContent">
+    <div class="card">
+      <div class="card-text" style="text-align:center">⏳ Завантаження...</div>
+    </div>
+  </div>
+</div>
+
+<!-- Модальне вікно -->
+<div class="cf-modal-overlay" id="cfModal" style="display:none" onclick="cfCloseModal(event)">
+  <div class="cf-modal">
+    <div class="cf-modal-title" id="cfModalTitle">—</div>
+    <div class="cf-modal-sub"   id="cfModalSub">—</div>
+    <div class="cf-modal-btns">
+      <button class="cf-modal-btn cf-modal-btn-try"      onclick="cfSetStatus('tried')">✅ Спробували — все добре</button>
+      <button class="cf-modal-btn cf-modal-btn-allergen" onclick="cfSetStatus('allergen')">⚠️ Була реакція / алерген</button>
+      <button class="cf-modal-btn cf-modal-btn-schedule" onclick="cfAddToSchedule()">📅 Додати в розпорядок дня</button>
+      <button class="cf-modal-btn cf-modal-btn-reset"    onclick="cfSetStatus('reset')">↩ Скинути позначку</button>
+      <button class="cf-modal-btn cf-modal-btn-cancel"   onclick="cfCloseModal()">Скасувати</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+var _cfFoods  = [];
+var _cfLog    = {};
+var _cfActive = null;
+var CF_MAX_AGE = 18; // місяців — після цього вкладка ховається
+
+// ── Хук на showSection ─────────────────────────────────────────
+(function hookTab(){
+  var orig = window.showSection;
+  if (typeof orig !== 'function') { setTimeout(hookTab, 200); return; }
+  window.showSection = function(name) {
+    orig.call(this, name);
+    if (name === 'complementary') loadCf();
+  };
+})();
+
+// ── Перевірка віку → ховаємо вкладку ──────────────────────────
+function cfCheckAge() {
+  var age = calcAgeMonths ? calcAgeMonths() : 0;
+  return age > 0 && age > CF_MAX_AGE;
+}
+
+function cfHideTabs() {
+  document.querySelectorAll('.tab, .nav-item').forEach(function(el) {
+    if (el.textContent.includes('Прикорм') || el.textContent.includes('🥕')) {
+      el.style.display = 'none';
+    }
+  });
+}
+
+// ── Завантаження ───────────────────────────────────────────────
+window.loadCf = function() {
+  google.script.run
+    .withSuccessHandler(function(res) {
+      _cfFoods = res.foods || [];
+      _cfLog   = res.log   || {};
+
+      var age     = calcAgeMonths ? calcAgeMonths() : 0;
+      var allDone = _cfFoods.length > 0 &&
+                    _cfFoods.every(function(f) { return _cfLog[f.id]; });
+
+      // Ховаємо якщо вік > ліміту або всі спробовані
+      if (cfCheckAge() || allDone) {
+        cfHideTabs();
+        var ab  = document.getElementById('cfAgeBlock');
+        var msg = document.getElementById('cfAgeMsg');
+        if (ab) ab.style.display = '';
+        if (msg) msg.textContent = allDone
+          ? '🎉 Всі продукти прикорму спробовані! Вкладка буде прихована.'
+          : '👶 Вік дитини ' + age + ' міс. — прикорм завершено. Вкладка буде прихована.';
+        return;
+      }
+
+      cfRenderProgress();
+      cfRenderContent();
+    })
+    .withFailureHandler(function(e) {
+      document.getElementById('cfContent').innerHTML =
+        '<div class="card"><div class="card-text">⚠️ ' + e.message + '</div></div>';
+    })
+    .getCfData();
+};
+
+// ── Прогрес ────────────────────────────────────────────────────
+function cfRenderProgress() {
+  var total    = _cfFoods.length;
+  var tried    = Object.keys(_cfLog).filter(function(k) {
+    return _cfLog[k] === 'tried' || _cfLog[k] === 'allergen';
+  }).length;
+  var allergen = Object.keys(_cfLog).filter(function(k) {
+    return _cfLog[k] === 'allergen';
+  }).length;
+
+  var pv  = document.getElementById('cfProgressVal');
+  var ps  = document.getElementById('cfProgressSub');
+  var pc  = document.getElementById('cfProgCircle');
+  var pb  = document.getElementById('cfProgress');
+  var leg = document.getElementById('cfLegend');
+  if (pb)  pb.style.display  = '';
+  if (leg) leg.style.display = '';
+  if (pv)  pv.textContent    = tried + ' / ' + total;
+  if (ps)  ps.textContent    = allergen ? '⚠️ Алергенів: ' + allergen : 'Без алергенів ✓';
+  if (pc)  pc.style.strokeDashoffset = 163.4 * (1 - (total ? tried/total : 0));
+}
+
+// ── Рендер плиток ──────────────────────────────────────────────
+function cfRenderContent() {
+  var c = document.getElementById('cfContent');
+  if (!c) return;
+
+  // Групуємо по категоріях
+  var cats = {};
+  _cfFoods.forEach(function(f) {
+    var cat = f.category || 'Інше';
+    if (!cats[cat]) cats[cat] = [];
+    cats[cat].push(f);
+  });
+
+  var html = '';
+  Object.keys(cats).forEach(function(cat) {
+    html += '<div class="cf-category-title">' + cat + '</div>';
+    html += '<div class="cf-grid">';
+    cats[cat].forEach(function(f) {
+      var status = _cfLog[f.id] || 'untried';
+      var badge  = status === 'tried'    ? '✅'
+                 : status === 'allergen' ? '⚠️' : '';
+      var cls    = 'cf-tile ' + status;
+      // Заздалегідь відомі алергени — жирна обводка навіть якщо не пробували
+      if (f.commonAllergen && status === 'untried') cls += ' cf-tile-known-allergen';
+      html += '<div class="' + cls + '" onclick="cfOpenModal(\'' + f.id + '\')">' +
+        '<div class="cf-tile-badge">' + badge + '</div>' +
+        '<div class="cf-tile-emoji">' + (f.emoji || '🥣') + '</div>' +
+        '<div class="cf-tile-name">'  + f.name + '</div>' +
+        '<div class="cf-tile-age">з ' + (f.ageFrom || 6) + ' міс.</div>' +
+      '</div>';
+    });
+    html += '</div>';
+  });
+
+  c.innerHTML = html || '<div class="card"><div class="card-text">Продукти не знайдено в таблиці.</div></div>';
+}
+
+// ── Модальне вікно ─────────────────────────────────────────────
+window.cfOpenModal = function(id) {
+  var f = _cfFoods.find(function(x) { return x.id === id; });
+  if (!f) return;
+  _cfActive = f;
+
+  var status = _cfLog[id] || 'untried';
+  var sub    = 'з ' + (f.ageFrom || 6) + ' міс.';
+  if (f.note) sub += ' · ' + f.note;
+  if (status === 'tried')    sub += '\n✅ Вже спробували — без реакції';
+  if (status === 'allergen') sub += '\n⚠️ Позначено як алерген!';
+  if (f.commonAllergen)      sub += '\n⚡ Відомий алерген — вводити обережно';
+
+  document.getElementById('cfModalTitle').textContent = (f.emoji || '') + ' ' + f.name;
+  document.getElementById('cfModalSub').textContent   = sub;
+  document.getElementById('cfModal').style.display    = '';
+};
+
+window.cfCloseModal = function(e) {
+  if (!e || e.target === document.getElementById('cfModal')) {
+    document.getElementById('cfModal').style.display = 'none';
+    _cfActive = null;
+  }
+};
+
+// ── Встановити статус ──────────────────────────────────────────
+window.cfSetStatus = function(status) {
+  if (!_cfActive) return;
+  var id = _cfActive.id;
+  if (status === 'reset') {
+    delete _cfLog[id];
+  } else {
+    _cfLog[id] = status;
+  }
+  document.getElementById('cfModal').style.display = 'none';
+
+  var childName = (document.getElementById('childName')||{}).value || 'Маленький Герой';
+  google.script.run
+    .withSuccessHandler(function() {
+      cfRenderProgress();
+      cfRenderContent();
+      var label = status === 'tried' ? '✅ Записано!' : status === 'allergen' ? '⚠️ Алерген записано!' : '↩ Скинуто';
+      if (window.toast) toast(label, 'ok');
+    })
+    .withFailureHandler(function(e) { if (window.toast) toast('✗ ' + e.message, 'err'); })
+    .saveCfStatus({ foodId:id, status:status, childName:childName, timestamp:new Date().toISOString() });
+};
+
+// ── Додати в розпорядок ────────────────────────────────────────
+window.cfAddToSchedule = function() {
+  if (!_cfActive) return;
+  var f = _cfActive;
+  document.getElementById('cfModal').style.display = 'none';
+
+  google.script.run
+    .withSuccessHandler(function() {
+      if (window.toast) toast('📅 ' + f.name + ' додано в розпорядок', 'ok');
+      if (window.loadDayConfig) loadDayConfig();
+    })
+    .withFailureHandler(function(e) { if (window.toast) toast('✗ ' + e.message, 'err'); })
+    .addCfToSchedule({ foodId:f.id, name:f.name, emoji:f.emoji || '🥣',
+      ageFrom:f.ageFrom, childName:((document.getElementById('childName')||{}).value||'') });
+};
+
+})();
+</script>
+
+<!-- Стиль для відомого алергену (не пробованого) -->
+<style>
+.cf-tile.cf-tile-known-allergen {
+  border-color: rgba(255,183,3,.4);
+  border-width: 2px;
+  background: rgba(255,183,3,.05);
+}
+</style>

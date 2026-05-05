@@ -459,7 +459,8 @@ function _shopItemHTML(it){
         onclick="shopSetStatus('${it.id}','потрібно')">↩</button>`;
   }
 
-  const qty = it.qty && it.qty !== '1' ? it.qty + (it.unit?' '+it.unit:'') : '';
+  const qtyVal = it.qty || '1';
+  const qtyDisp = it.qty && it.qty !== '1' ? it.qty + (it.unit?' '+it.unit:'') : '1';
 
   return `<div class="shop-item ${statusClass}" id="shopitem_${it.id}">
     <div class="shop-prio-dot ${prioClass}"></div>
@@ -467,7 +468,21 @@ function _shopItemHTML(it){
       <div class="shop-name">${it.name}</div>
       ${it.note ? `<div class="shop-meta">${it.note}</div>` : ''}
     </div>
-    ${qty ? `<div class="shop-qty-badge">${qty}</div>` : ''}
+    <div id="shopqty_${it.id}" class="shop-qty-badge"
+      style="cursor:pointer;user-select:none"
+      onclick="shopEditQty('${it.id}','${qtyVal}')">${qtyDisp} ✏️</div>
+    <div id="shopqtyedit_${it.id}" style="display:none;align-items:center;gap:4px">
+      <input id="shopqtyinp_${it.id}" type="text" value="${qtyVal}"
+        style="width:52px;background:rgba(255,255,255,.08);border:1px solid var(--sky);
+               border-radius:6px;padding:3px 6px;color:var(--text);font-size:12px;
+               outline:none;text-align:center">
+      <button onclick="shopSaveQty('${it.id}')"
+        style="background:var(--grass);border:none;border-radius:6px;
+               color:#fff;padding:4px 8px;cursor:pointer;font-size:12px">✓</button>
+      <button onclick="shopCancelQty('${it.id}')"
+        style="background:rgba(255,255,255,.08);border:none;border-radius:6px;
+               color:var(--soft);padding:4px 8px;cursor:pointer;font-size:12px">✕</button>
+    </div>
     <div class="shop-source">${sourceIcon}</div>
     <div style="display:flex;gap:4px;flex-shrink:0">${btns}</div>
   </div>`;
@@ -494,6 +509,39 @@ window.clearBought = function(){
     })
     .withFailureHandler(e=>alert('Помилка: '+e.message))
     .clearBoughtItems();
+};
+
+window.shopEditQty = function(id, currentQty) {
+  document.getElementById('shopqty_' + id).style.display = 'none';
+  const editDiv = document.getElementById('shopqtyedit_' + id);
+  editDiv.style.display = 'flex';
+  const inp = document.getElementById('shopqtyinp_' + id);
+  if (inp) { inp.focus(); inp.select(); }
+};
+
+window.shopCancelQty = function(id) {
+  document.getElementById('shopqty_' + id).style.display = '';
+  document.getElementById('shopqtyedit_' + id).style.display = 'none';
+};
+
+window.shopSaveQty = function(id) {
+  const inp = document.getElementById('shopqtyinp_' + id);
+  if (!inp) return;
+  const qty = inp.value.trim();
+  if (!qty) { shopCancelQty(id); return; }
+
+  const badge = document.getElementById('shopqty_' + id);
+  badge.textContent = qty + ' ✏️';
+  badge.style.display = '';
+  document.getElementById('shopqtyedit_' + id).style.display = 'none';
+
+  const item = _shopItems.find(i => i.id === id);
+  if (item) item.qty = qty;
+
+  google.script.run
+    .withSuccessHandler(function() {})
+    .withFailureHandler(function(e) { alert('Помилка збереження: ' + e.message); })
+    .updateShoppingQty(id, qty);
 };
 
 // ── Форма Shopping ───────────────────────────────────────────────
@@ -690,11 +738,83 @@ window.saveBpItem = function(){
     .addBabyItem(data);
 };
 
-// ── Перша ініціалізація ──────────────────────────────────────────
+// ── Перша ініціалізація + BabyPrep видимість ─────────────────────
 const secShop = document.getElementById('sec-shopping');
 const secBp   = document.getElementById('sec-babyprep');
 if (secShop && secShop.classList.contains('active')) loadShop();
 if (secBp   && secBp.classList.contains('active'))   loadBabyPrep();
+
+// Перевіряємо чи увімкнено BabyPrep
+google.script.run
+  .withSuccessHandler(function(res) {
+    _applyBabyPrepVisibility(res && res.enabled !== false);
+  })
+  .withFailureHandler(function() {
+    _applyBabyPrepVisibility(true); // fallback — показуємо
+  })
+  .getBabyPrepEnabled();
+
+window._applyBabyPrepVisibility = function(enabled) {
+  // Секція
+  const sec = document.getElementById('sec-babyprep');
+  if (sec) sec.style.display = enabled ? '' : 'none';
+
+  // Таб у верхньому рядку
+  document.querySelectorAll('.tab').forEach(function(t) {
+    if (t.textContent.includes('Пакунок')) t.style.display = enabled ? '' : 'none';
+  });
+
+  // Таб у нижній навігації
+  document.querySelectorAll('.nav-item').forEach(function(n) {
+    if (n.textContent.includes('Пакунок')) n.style.display = enabled ? '' : 'none';
+  });
+
+  // Зберігаємо глобально для перемикача в налаштуваннях
+  window._babyPrepEnabled = enabled;
+  _renderBabyPrepToggle();
+};
+
+window._renderBabyPrepToggle = function() {
+  const el = document.getElementById('babyPrepToggleWrap');
+  if (!el) return;
+  const on = window._babyPrepEnabled !== false;
+  el.innerHTML =
+    '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0">' +
+      '<div>' +
+        '<div style="font-size:13px;color:var(--text);font-weight:700">🍼 Модуль "Пакунок малюка"</div>' +
+        '<div style="font-size:11px;color:var(--soft);margin-top:3px">' +
+          (on ? 'Увімкнено — вкладка видима' : 'Вимкнено — вкладка прихована') +
+        '</div>' +
+      '</div>' +
+      '<button onclick="toggleBabyPrep()" style="' +
+        'padding:8px 16px;border-radius:10px;border:none;cursor:pointer;' +
+        'font-family:Nunito,sans-serif;font-size:13px;font-weight:700;' +
+        'background:' + (on ? 'rgba(255,107,107,.2)' : 'rgba(112,201,71,.2)') + ';' +
+        'color:' + (on ? 'var(--danger)' : 'var(--grass)') + '">' +
+        (on ? '🙈 Вимкнути' : '👁 Увімкнути') +
+      '</button>' +
+    '</div>';
+};
+
+window.toggleBabyPrep = function() {
+  const newVal = !(window._babyPrepEnabled !== false);
+  window._babyPrepEnabled = newVal;
+  _applyBabyPrepVisibility(newVal);
+
+  const tid = toast((newVal ? '✓ Пакунок увімкнено' : '✓ Пакунок вимкнено'), 'ok');
+  google.script.run
+    .withSuccessHandler(function() {})
+    .withFailureHandler(function() {})
+    .setBabyPrepEnabled(newVal);
+
+  // Якщо зараз відкрита прихована вкладка — переходимо на shopping
+  if (!newVal) {
+    const sec = document.getElementById('sec-babyprep');
+    if (sec && sec.classList.contains('active')) {
+      if (typeof showSection === 'function') showSection('shopping');
+    }
+  }
+};
 
 })();
 </script>

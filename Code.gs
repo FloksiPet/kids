@@ -28,22 +28,53 @@
 // ── КОНФІГ ─────────────────────────────────────────────────────────────
 const SPREADSHEET_ID = ''; // Порожньо = активна таблиця скрипту
 
+let _SS = null;
+
 function getSpreadsheet() {
-  if (SPREADSHEET_ID) return SpreadsheetApp.openById(SPREADSHEET_ID);
+  if (_SS) return _SS;
+
+  if (SPREADSHEET_ID) {
+    _SS = SpreadsheetApp.openById(SPREADSHEET_ID);
+    return _SS;
+  }
+
   const props = PropertiesService.getScriptProperties();
   const sid   = props.getProperty('SS_ID');
-  if (sid) { try { return SpreadsheetApp.openById(sid); } catch(e) {} }
+
+  if (sid) {
+    try {
+      _SS = SpreadsheetApp.openById(sid);
+      return _SS;
+    } catch(e) {
+      props.deleteProperty('SS_ID'); // битий ID — скидаємо
+    }
+  }
+
   const active = SpreadsheetApp.getActiveSpreadsheet();
-  if (active) return active;
-  // Standalone скрипт — створюємо таблицю
-  const ss = SpreadsheetApp.create('🦁 Маленький Герой');
-  props.setProperty('SS_ID', ss.getId());
-  Logger.log('Таблиця створена: ' + ss.getUrl());
-  return ss;
+  if (active) {
+    _SS = active;
+    props.setProperty('SS_ID', _SS.getId()); // зберігаємо одразу
+    return _SS;
+  }
+
+  // Standalone — створюємо ТІЛЬКИ якщо ще не існує
+  _SS = SpreadsheetApp.create('🦁 Маленький Герой');
+  props.setProperty('SS_ID', _SS.getId());
+  Logger.log('Нова таблиця: ' + _SS.getUrl());
+  return _SS;
 }
 
 // ── ВХІДНА ТОЧКА ───────────────────────────────────────────────────────
 function doGet(e) {
+  // Сторінка керування webhook
+  if (e.parameter.page === 'webhook') {
+    return handleWebhookPage(e);
+  }
+
+  // Авто-патчі при кожному відкритті. Якщо вже застосовані — нічого не відбувається.
+  try { runAllPatches(); } catch(err) { Logger.log('Patches error: ' + err); }
+
+  // Основний додаток (було)
   return HtmlService.createTemplateFromFile('index')
     .evaluate()
     .setTitle('🦁 Маленький Герой')
@@ -51,35 +82,75 @@ function doGet(e) {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1.0, maximum-scale=1.0');
 }
 
+function getExecUrl() {
+  return ScriptApp.getService().getUrl().replace('/dev', '/exec');
+}
+
+function handleWebhookPage(e) {
+  const props   = PropertiesService.getScriptProperties();
+  const token   = props.getProperty('TG_BOT_TOKEN');
+  const url     = ScriptApp.getService().getUrl().replace('/dev', '/exec');
+  const pageUrl = url + '?page=webhook';
+
+  if (e.parameter.action === 'set') {
+    const res = UrlFetchApp.fetch(
+      'https://api.telegram.org/bot' + token +
+      '/setWebhook?url=' + encodeURIComponent(url) +
+      '&drop_pending_updates=true',
+      { muteHttpExceptions: true }
+    );
+    return HtmlService.createHtmlOutput(
+      'Встановлено: ' + res.getContentText() +
+      '<br><a href="' + pageUrl + '">Назад</a>'
+    );
+  }
+
+  if (e.parameter.action === 'delete') {
+    const res = UrlFetchApp.fetch(
+      'https://api.telegram.org/bot' + token + '/deleteWebhook',
+      { muteHttpExceptions: true }
+    );
+    return HtmlService.createHtmlOutput(
+      'Видалено: ' + res.getContentText() +
+      '<br><a href="' + pageUrl + '">Назад</a>'
+    );
+  }
+
+  return HtmlService.createHtmlOutput(
+    '<h2>Керування Webhook</h2>' +
+    '<p><a href="' + pageUrl + '&action=set" target="_blank">' +
+    '<button style="padding:10px; background:green; color:white;">Встановити Webhook</button></a></p>' +
+    '<p><a href="' + pageUrl + '&action=delete" target="_blank">' +
+    '<button style="padding:10px; background:red; color:white;">Видалити Webhook</button></a></p>'
+  );
+}
+
 
 
 // ── Telegram Webhook — миттєва обробка повідомлень ─────────────────────
-// Telegram POST-ить сюди кожне повідомлення миттєво.
-// Важливо: завжди повертати 200 OK, інакше Telegram буде повторювати запит.
 function doPost(e) {
-  try {
-    const body   = JSON.parse(e.postData.contents);
-    const msg    = body.message || body.edited_message;
-
-    if (msg && msg.text) {
-      const props      = PropertiesService.getScriptProperties();
-      const token      = props.getProperty('TG_BOT_TOKEN');
-      const chats      = _tgGetChats();
-      const incomingId = String(msg.chat.id);
-
-      // Приймаємо тільки від авторизованих чатів
-      if (token && chats.includes(incomingId)) {
-        _tgHandleCommand(msg.text.trim(), token, incomingId);
-      } else {
-        Logger.log('doPost: відхилено чат ' + incomingId);
-      }
-    }
-  } catch(e) {
-    Logger.log('doPost error: ' + e);
-  }
-
-  // Завжди 200 OK
+  // ТЕСТ — нічого не робимо, просто відповідаємо
   return ContentService.createTextOutput('ok');
+}
+
+function processPendingMessage() {
+  // Видаляємо цей одноразовий тригер
+  ScriptApp.getProjectTriggers()
+    .filter(t => t.getHandlerFunction() === 'processPendingMessage')
+    .forEach(t => ScriptApp.deleteTrigger(t));
+
+  try {
+    const props   = PropertiesService.getScriptProperties();
+    const token   = props.getProperty('TG_BOT_TOKEN');
+    const pending = props.getProperty('TG_PENDING');
+    if (!pending) return;
+
+    const data = JSON.parse(pending);
+    props.deleteProperty('TG_PENDING');
+    _tgHandleCommand(data.text, token, data.chatId);
+  } catch(e) {
+    Logger.log('processPendingMessage error: ' + e);
+  }
 }
 
 // ── НАЗВИ АРКУШІВ ──────────────────────────────────────────────────────
@@ -248,6 +319,66 @@ function saveSleepLog(data) {
     ]);
     return { status:'ok', duration };
   } catch(e) { return { status:'error', message:e.toString() }; }
+}
+
+// Зберігаємо тільки початок сну (без кінця)
+// Повертає rowId щоб пізніше оновити
+function saveSleepLogStart(data) {
+  try {
+    const ss = getSpreadsheet();
+    const sh = initSheet(ss, S.sleep, [
+      'Дата','Дитина','Тип (нічний/денний)','Початок','Кінець',
+      'Тривалість (хв)','Суха ніч','Як засинав','Настрій після',
+      'Якість (1-5)','Нотатка'
+    ]);
+    const start = data.startTime ? new Date(data.startTime) : new Date();
+    sh.appendRow([
+      kyivTime(data.date || data.startTime),
+      data.childName || '',
+      data.sleepType || '',
+      Utilities.formatDate(start, 'Europe/Kiev', 'HH:mm'),
+      '', '', '', '', '', '', '⏳ в процесі'
+    ]);
+    const rowId = sh.getLastRow();
+    return { status:'ok', rowId };
+  } catch(e) { return { status:'error', message:e.toString() }; }
+}
+
+// Оновлює існуючий рядок сну замість створення нового (запобігає дублікатам)
+function updateSleepLog(data) {
+  try {
+    const ss    = getSpreadsheet();
+    const sh    = ss.getSheetByName(S.sleep);
+    const rowId = parseInt(data.rowId);
+    if (!sh || isNaN(rowId) || rowId < 2 || rowId > sh.getLastRow())
+      return saveSleepLog(data); // fallback — створити новий
+    const end = data.endTime ? new Date(data.endTime) : new Date();
+    let duration = '';
+    try {
+      const startRaw = sh.getRange(rowId, 4).getValue();
+      if (startRaw) {
+        const parts = String(startRaw).split(':').map(Number);
+        const startD = new Date(end);
+        startD.setHours(parts[0], parts[1], 0, 0);
+        const diffMs = end - (end < startD ? new Date(startD - 86400000) : startD);
+        duration = Math.round(diffMs / 60000);
+      }
+    } catch(e2) {}
+    sh.getRange(rowId, 5, 1, 7).setValues([[
+      Utilities.formatDate(end, 'Europe/Kiev', 'HH:mm'),
+      duration || '',
+      data.dryNight   || '',
+      data.fallAsleep || '',
+      data.moodAfter  || '',
+      data.quality    || '',
+      data.note       || ''
+    ]]);
+    SpreadsheetApp.flush();
+    return { status: 'ok', duration: duration || 0 };
+  } catch(e) {
+    Logger.log('updateSleepLog error: ' + e);
+    return saveSleepLog(data);
+  }
 }
 
 function getSleepStats() {
@@ -511,7 +642,14 @@ function refreshSummary(ss) {
 // ═══════════════════════════════════════════════════════════════════════
 
 function setupSpreadsheet() {
-  const ss = getSpreadsheet();
+  const ss  = getSpreadsheet();
+  const sid = ss.getId();
+
+  // Зберігаємо ID в properties одразу щоб усі подальші виклики
+  // getSpreadsheet() в модулях знаходили ту саму таблицю
+  PropertiesService.getScriptProperties().setProperty('SS_ID', sid);
+  Logger.log('setupSpreadsheet → ' + ss.getName() + ' / ' + sid);
+
   _setupExerciseLibrary(ss);
   _setupMonthProgram(ss, 1);
   _setupWeeks(ss);
@@ -554,7 +692,7 @@ function _setupExerciseLibrary(ss) {
     'Тижні(кома)','Дні(0=Нд 1=Пн...кома)','Ритуал(так/ні)',
     'Басейн(так/ні)','Опис','Для дорослого','Скрипти (JSON)'
   ]);
-  if (sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow()-1);
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
 
   // Скрипти зберігаємо як JSON масив [{title,text}]
   const sc = (arr) => JSON.stringify(arr);
@@ -730,7 +868,7 @@ function _setupMonthProgram(ss, month) {
   const sh = initSheet(ss, S.progPrefix + month, [
     'Тиждень','День (0=Нд)','ID вправи','Порядок в дні','Нотатка'
   ]);
-  if (sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow()-1);
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
 
   // Формат: [тиждень, день, id, порядок, нотатка]
   const plan = [];
@@ -793,7 +931,7 @@ function _setupMonthProgram(ss, month) {
 function _setupWeeks(ss) {
   const sh = initSheet(ss, S.progWeeks,
     ['Номер','Назва','Тема','Колір','Цілі (через |)','Опис тижня']);
-  if (sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow()-1);
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
   [
     [1,'Основи','Рутина + тіло','#FFB703',
      'Горщик → зуби → зарядка → сніданок як ланцюжок|Одна англ. пісня через жести — без примусу|Рішучість рівень 1: торкнись нового предмету|М\'яч у ціль — каналізація потреби кидати|Прибирання двічі на день як гра-ритуал',
@@ -815,7 +953,7 @@ function _setupWeeks(ss) {
 function _setupScripts(ss) {
   const sh = initSheet(ss, S.scripts,
     ['Категорія','Іконка','Заголовок','Текст скрипту']);
-  if (sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow()-1);
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
   [
     ['😴 Не хоче займатися / Сонний','😴','Головне правило','Ніколи не починай вправу коли дитина хоче спати. Навчання в стані втоми = негативна асоціація. Пропусти — спробуй після відпочинку.'],
     ['😴 Не хоче займатися / Сонний','😴','Скрипт','"Ти трохи втомився? Добре, зараз відпочинемо. Потім пограємо." — без тиску і без повернення до теми.'],
@@ -1048,7 +1186,7 @@ function _setupAssessmentQuestions(ss) {
     'Вік від (міс)', 'Вік до (міс)', 'Відповіді (JSON)',
     'Норма до (міс)', 'Вище норми до (міс)', 'Примітка', 'Джерело'
   ]);
-  if (sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow()-1);
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
 
   // Відповіді формату: [{text, score, interp}]
   // interp: 'above' | 'norm' | 'below' | 'alert'
@@ -1288,9 +1426,94 @@ function saveDayBlock(data) {
       ]);
     });
 
+    // ── Синхронізація з журналом прикорму ────────────────────────
+    // Якщо блок починається з 'cf_' — це продукт прикорму.
+    // Коли пункт 'cf_done' відмічений → записуємо в Прикорм_лог.
+    if (String(data.blockId).startsWith('cf_')) {
+      const cfDoneItem = items.find(function(i) {
+        return i.id === 'cf_done' && i.done;
+      });
+      if (cfDoneItem) {
+        try {
+          // Витягуємо foodId з blockId: 'cf_veg_zucchini' → 'veg_zucchini'
+          const foodId = String(data.blockId).slice(3);
+          saveCfStatus({
+            foodId    : foodId,
+            status    : 'tried',
+            childName : data.childName || '',
+            note      : cfDoneItem.note || '',
+            timestamp : data.timestamp || new Date().toISOString()
+          });
+        } catch(e2) {
+          Logger.log('saveDayBlock CF sync error: ' + e2);
+        }
+      }
+    }
+
     refreshSummary(ss);
     return { status: 'ok' };
   } catch(e) { return { status: 'error', message: e.toString() }; }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  АВТО-СИНХРОНІЗАЦІЯ РОЗПОРЯДКУ ДНЯ
+// ═══════════════════════════════════════════════════════════════
+
+function saveDayLogBatch(data) {
+  try {
+    const ss   = getSpreadsheet();
+    const sh   = initSheet(ss, 'Журнал_дня_авто', [
+      'Дата','Дитина','JSON_стан','Час_клієнт','Час_запису'
+    ]);
+    const date = String(data.date || '').trim();
+    if (!date) return { status:'error', message:'Дата відсутня' };
+
+    if (sh.getLastRow() > 1) {
+      const dates = sh.getRange(2, 1, sh.getLastRow()-1, 1).getValues();
+      const idx   = dates.findIndex(r => String(r[0]).trim() === date);
+      if (idx !== -1) {
+        sh.getRange(idx+2, 3, 1, 3).setValues([[
+          data.dayLog   || '',
+          data.clientTs || 0,
+          kyivTime(null)
+        ]]);
+        SpreadsheetApp.flush();
+        return { status:'ok', action:'updated' };
+      }
+    }
+
+    sh.appendRow([
+      date,
+      data.childName  || '',
+      data.dayLog     || '',
+      data.clientTs   || 0,
+      kyivTime(null)
+    ]);
+    SpreadsheetApp.flush();
+    return { status:'ok', action:'created' };
+  } catch(e) {
+    Logger.log('saveDayLogBatch error: ' + e);
+    return { status:'error', message:e.toString() };
+  }
+}
+
+function getDayLogForDate(date) {
+  try {
+    const ss = getSpreadsheet();
+    const sh = ss.getSheetByName('Журнал_дня_авто');
+    if (!sh || sh.getLastRow() < 2) return { dayLog:null, serverTs:0 };
+    const rows = sh.getRange(2, 1, sh.getLastRow()-1, 4).getValues();
+    const row  = rows.find(r => String(r[0]).trim() === String(date).trim());
+    if (!row) return { dayLog:null, serverTs:0 };
+    return {
+      dayLog  : String(row[2] || ''),
+      serverTs: parseInt(row[3]) || 0,
+      date    : date
+    };
+  } catch(e) {
+    Logger.log('getDayLogForDate error: ' + e);
+    return { dayLog:null, serverTs:0 };
+  }
 }
 
 function getDayLog(date) {
@@ -1438,13 +1661,14 @@ function saveChildSettings(data) {
     if (last > 1) sh.deleteRows(2, last-1);
     const now = kyivTime(null);
     [
-      ["Ім'я",            data.childName    || ''],
-      ['Дата народження', data.childBirth   || ''],
-      ['Поточний місяць', data.currentMonth || '1'],
-      ['Алергени',        data.allergens    || ''],
-      ['Місто',           data.city         || ''],
-      ['Аватар',          data.emoji        || '🦁'],
-      ['Нотатка',         data.notes        || '']
+      ["Ім'я",            data.childName        || ''],
+      ['Дата народження', data.childBirth       || ''],
+      ['Поточний місяць', data.currentMonth     || '1'],
+      ['Алергени',        data.allergens        || ''],
+      ['Місто',           data.city             || ''],
+      ['Аватар',          data.emoji            || '🦁'],
+      ['Нотатка',         data.notes            || ''],
+      ['Старт програми',  data.programStartDate || '']
     ].forEach(p => sh.appendRow([p[0], p[1], now]));
 
     // Sync emoji+city to Профіль_дитини
@@ -1468,13 +1692,14 @@ function getChildSettings() {
     const data = sh.getRange(2,1,sh.getLastRow()-1,2).getValues();
     const get  = key => { const r = data.find(r=>r[0]===key); return r ? String(r[1]) : ''; };
     return {
-      childName    : get("Ім'я")            || 'Маленький Герой',
-      childBirth   : get('Дата народження') || '',
-      currentMonth : parseInt(get('Поточний місяць')) || 1,
-      allergens    : get('Алергени')        || '',
-      city         : get('Місто')           || '',
-      emoji        : get('Аватар')          || '🦁',
-      notes        : get('Нотатка')         || ''
+      childName        : get("Ім'я")            || 'Маленький Герой',
+      childBirth       : get('Дата народження') || '',
+      currentMonth     : parseInt(get('Поточний місяць')) || 1,
+      allergens        : get('Алергени')        || '',
+      city             : get('Місто')           || '',
+      emoji            : get('Аватар')          || '🦁',
+      notes            : get('Нотатка')         || '',
+      programStartDate : get('Старт програми')  || ''
     };
   } catch(e) { return { childName:'Маленький Герой', childBirth:'', currentMonth:1, allergens:'' }; }
 }
@@ -1626,6 +1851,7 @@ function _setupDaySchedule(ss) {
   if (psh.getLastRow() < 2) {
     [
       // Прокидання
+      ['wakeup','morning_wake','☀️','Прокинувся',                        1,'так','ні','так',0],
       ['wakeup','potty_am',    '🚽','Горщик — одразу після підйому',    1,'так','ні','ні',0],
       ['wakeup','wash',        '💧','Вмивання — разом',                 2,'так','ні','ні',0],
       ['wakeup','teeth',       '🦷','Чистка зубів — у кожного своя щітка',3,'так','ні','ні',0],
@@ -1645,7 +1871,8 @@ function _setupDaySchedule(ss) {
       // Денний сон
       ['nap','toys_away',      '🧹','Іграшки в коробку',                1,'так','ні','ні',0],
       ['nap','nap_ritual',     '📖','Тиха казка / пісня',               2,'так','ні','ні',0],
-      ['nap','nap_start',      '😴','Заснув',                           3,'так','ні','так',0],
+      ['nap','nap_start',      '😴','Заснув (⏰ час зафіксується)',     3,'так','ні','так',0],
+      ['nap','nap_wake', '☀️','Прокинувся (замикає цикл сну)', 4,'ні','ні','так',0],
       // Блок 2
       ['activity2','act2_done','✅','Блок завершено',                    1,'так','ні','ні',0],
       // Полуденок
@@ -1682,15 +1909,33 @@ function _setupDaySchedule(ss) {
 function getMedicines() {
   try {
     const ss = getSpreadsheet();
-    const sh = ss.getSheetByName('Аптечка');
-    if (!sh || sh.getLastRow() < 2) return [];
-    return sh.getRange(2,1,sh.getLastRow()-1,8).getValues()
+    // initSheet замість getSheetByName — гарантує що аркуш існує
+    const sh = initSheet(ss, 'Аптечка',
+      ['Назва','Форма','Кількість','Доза за раз','Термін до','Нотатка','Дата додавання','Дитина']);
+    if (sh.getLastRow() < 2) return [];
+    return sh.getRange(2, 1, sh.getLastRow()-1, 8).getValues()
       .filter(r => r[0])
-      .map(r => ({
-        name:r[0], form:r[1], qty:r[2], dosePerUse:r[3],
-        expiry:r[4], note:r[5], addedAt:r[6], childName:r[7]
-      }));
-  } catch(e) { return []; }
+      .map(r => {
+        // Google Sheets може повертати Date об'єкт для дат
+        let expiry = r[4];
+        if (expiry instanceof Date) {
+          expiry = Utilities.formatDate(expiry, 'Europe/Kiev', 'dd.MM.yyyy');
+        }
+        return {
+          name       : String(r[0] || '').trim(),
+          form       : String(r[1] || '').trim(),
+          qty        : r[2],
+          dosePerUse : String(r[3] || '').trim(),
+          expiry     : String(expiry || '').trim(),
+          note       : String(r[5] || '').trim(),
+          addedAt    : String(r[6] || '').trim(),
+          childName  : String(r[7] || '').trim()
+        };
+      });
+  } catch(e) {
+    Logger.log('getMedicines error: ' + e);
+    return [];
+  }
 }
 
 function addMedicine(data) {
@@ -1698,8 +1943,21 @@ function addMedicine(data) {
     const ss = getSpreadsheet();
     const sh = initSheet(ss,'Аптечка',
       ['Назва','Форма','Кількість','Доза за раз','Термін до','Нотатка','Дата додавання','Дитина']);
-    sh.appendRow([data.name||'', data.form||'', data.qty||0, data.dosePerUse||'',
-      data.expiry||'', data.note||'', kyivTime(data.timestamp), data.childName||'']);
+    // Дата закінчення — зберігаємо як рядок щоб уникнути auto-conversion
+    const expiryStr = data.expiry
+      ? Utilities.formatDate(new Date(data.expiry), 'Europe/Kiev', 'dd.MM.yyyy')
+      : '';
+    sh.appendRow([
+      data.name       || '',
+      data.form       || '',
+      data.qty        || 0,
+      data.dosePerUse || '',
+      expiryStr,
+      data.note       || '',
+      kyivTime(data.timestamp),
+      data.childName  || ''
+    ]);
+    SpreadsheetApp.flush(); // ← гарантує запис перед читанням
     return { status:'ok' };
   } catch(e) { return { status:'error', message:e.toString() }; }
 }
@@ -1726,6 +1984,11 @@ function useMedicine(data) {
       ['Час','Дитина','Ліки','Доза','Форма','Залишок після']);
     logSh.appendRow([kyivTime(data.timestamp), data.childName||'',
       data.name, data.dose||'', data.form||'', newQty]);
+
+    // Якщо ліків менше ніж 3 дози — генеруємо нагадування
+    if (newQty < dose * 3) {
+      try { autoGenerateReminders(); } catch(e2) {}
+    }
 
     return { status:'ok', newQty };
   } catch(e) { return { status:'error', message:e.toString() }; }
@@ -1786,7 +2049,6 @@ function addDayBlock(data) {
     const maxOrder = sh.getLastRow() > 1
       ? Math.max(...sh.getRange(2,7,sh.getLastRow()-1,1).getValues().map(r=>parseInt(r[0])||0))
       : 0;
-    // Repeat info in нотатку колонку
     const repeatNote = data.repeat === 'once'     ? 'одноразово'
                      : data.repeat === 'daily'    ? 'щодня'
                      : data.repeat === 'interval' ? 'кожні '+data.repeatInterval+' дн.'
@@ -1797,10 +2059,12 @@ function addDayBlock(data) {
       maxOrder+1, 'так', data.timerMin||0,
       'ні','ні','','ні','', repeatNote]);
 
-    // Додаємо пункт "Виконано" в Розпорядок_пункти
     const psh = ss.getSheetByName('Розпорядок_пункти');
     if (psh) {
-      psh.appendRow([data.id||'','custom_done','✅','Виконано',1,'так','ні','ні',0]);
+      const isCf     = String(data.id||'').startsWith('cf_');
+      const itemId   = isCf ? 'cf_done'  : 'custom_done';
+      const hasRating = isCf ? 'так'     : 'ні';
+      psh.appendRow([data.id||'', itemId, '✅', 'Виконано', 1, 'так', hasRating, 'ні', 0]);
     }
     SpreadsheetApp.flush();
     return { status:'ok' };
@@ -1826,45 +2090,171 @@ function getAppliedPatches() {
   } catch(e) { return []; }
 }
 
-function applyPatches(versions) {
+// applyPatches — видалено, вся логіка тепер в runAllPatches
+
+function runAllPatches() {
   try {
     const ss      = getSpreadsheet();
     const applied = getAppliedPatches();
     const vsh     = getVersionSheet(ss);
     let count     = 0;
 
-    (versions || []).forEach(v => {
-      if (applied.includes(String(v))) return;
-      // Apply patch actions
-      if (String(v) === '3.1.0') {
-        initSheet(ss,'Аптечка',
-          ['Назва','Форма','Кількість','Доза за раз','Термін до','Нотатка','Дата додавання','Дитина']);
-        initSheet(ss,'Призначення_лікаря',['Час','Дитина','Текст призначення']);
-        initSheet(ss,'Прийом_ліків',
-          ['Час','Дитина','Ліки','Доза','Форма','Залишок після']);
+    // Збираємо патчі: з реєстру + з усіх модулів через конвенцію get{Name}Patches()
+    let all = [...PATCH_REGISTRY];
+    ACTIVE_MODULES.forEach(function(name) {
+      const fn = globalThis['get' + name + 'Patches'];
+      if (typeof fn === 'function') {
+        try { all = all.concat(fn()); } catch(e) {}
       }
-      vsh.appendRow([String(v), 'Автопатч', kyivTime(null)]);
-      count++;
-      Logger.log('Applied patch: ' + v);
     });
+
+    // Сортуємо за версією і застосовуємо тільки нові
+    all
+      .sort(function(a, b) { return a.v.localeCompare(b.v, undefined, { numeric: true }); })
+      .forEach(function(patch) {
+        if (applied.includes(patch.v)) return; // вже застосований
+        try {
+          patch.fn(ss);
+          vsh.appendRow([patch.v, patch.desc || '', kyivTime(null)]);
+          count++;
+          Logger.log('✓ Patch ' + patch.v + ' — ' + (patch.desc || ''));
+        } catch(e) {
+          Logger.log('✗ Patch ' + patch.v + ' помилка: ' + e);
+          vsh.appendRow([patch.v + '_ERR', String(e), kyivTime(null)]);
+        }
+      });
+
     SpreadsheetApp.flush();
-    return { status:'ok', applied: count };
-  } catch(e) { return { status:'error', message:e.toString() }; }
-}
-
-// Ручний запуск усіх патчів з редактора Apps Script
-function runAllPatches() {
-  return applyPatches(['3.1.0']);
+    return { status: 'ok', applied: count };
+  } catch(e) {
+    return { status: 'error', message: e.toString() };
+  }
 }
 
 
+
+// ═══════════════════════════════════════════════════════════════
+//  РЕЄСТР ПАТЧІВ — додавати знизу, НІКОЛИ не видаляти старі
+// ═══════════════════════════════════════════════════════════════
+const PATCH_REGISTRY = [
+  { v: '3.1.0', desc: 'Аптечка: нові аркуші',                  fn: patch_3_1_0 },
+  { v: '3.2.0', desc: 'Прикорм_лог: нова колонка Реакція',     fn: patch_3_2_0 },
+];
+
+function patch_3_1_0(ss) {
+  initSheet(ss, 'Аптечка',
+    ['Назва','Форма','Кількість','Доза за раз','Термін до','Нотатка','Дата додавання','Дитина']);
+  initSheet(ss, 'Призначення_лікаря', ['Час','Дитина','Текст призначення']);
+  initSheet(ss, 'Прийом_ліків', ['Час','Дитина','Ліки','Доза','Форма','Залишок після']);
+}
+
+function patch_3_2_0(ss) {
+  // Додаємо колонку 'Реакція' в існуючий аркуш Прикорм_лог.
+  // Старі записи не чіпаємо — нова колонка просто буде порожня.
+  addColumnIfMissing(ss, 'Прикорм_лог', 'Реакція');
+}
+
+// Безпечне додавання колонки: нічого не робить якщо вже є
+function addColumnIfMissing(ss, sheetName, colName) {
+  const sh = ss.getSheetByName(sheetName);
+  if (!sh) return false;
+  const lastCol = sh.getLastColumn();
+  if (lastCol === 0) return false;
+  const headers = sh.getRange(1, 1, 1, lastCol).getValues()[0];
+  if (headers.includes(colName)) return false;
+  const newCol = lastCol + 1;
+  sh.getRange(1, newCol).setValue(colName)
+    .setFontWeight('bold')
+    .setBackground('#1a2744')
+    .setFontColor('#FFB703')
+    .setFontSize(10);
+  Logger.log('✓ Колонку "' + colName + '" додано в "' + sheetName + '"');
+  return true;
+}
 
 // Список активних модулів — тільки тут і тільки це міняти
 const ACTIVE_MODULES = [
-  'Vaccination',
+    'Telegram',
+    'Vaccination',
+    'Growth',
+    'Prescriptions',
+    'Shopping',
+    'Complementary',
+    'Reminders',
   // 'Analytics',   ← розкоментуй коли з'явиться файл
   // 'Reminders',
 ];
+
+// ═══════════════════════════════════════════════
+//  TELEGRAM — WEBHOOK MANAGEMENT
+// ═══════════════════════════════════════════════
+
+function saveTelegramToken(token) {
+  PropertiesService.getScriptProperties().setProperty('TG_BOT_TOKEN', token);
+  return { status: 'ok' };
+}
+
+function saveTelegramBotUrl(url) {
+  PropertiesService.getScriptProperties().setProperty('TG_BOT_URL', url);
+  return { status: 'ok' };
+}
+
+function getTelegramConfig() {
+  const p = PropertiesService.getScriptProperties();
+  return {
+    token : p.getProperty('TG_BOT_TOKEN') || '',
+    botUrl: p.getProperty('TG_BOT_URL')   || ''
+  };
+}
+
+function setTelegramWebhook() {
+  try {
+    const p      = PropertiesService.getScriptProperties();
+    const token  = p.getProperty('TG_BOT_TOKEN');
+    const botUrl = p.getProperty('TG_BOT_URL') || ScriptApp.getService().getUrl();
+    if (!token) return { ok: false, description: 'Токен не вказано. Спочатку збережіть токен.' };
+    const res = UrlFetchApp.fetch(
+      'https://api.telegram.org/bot' + token + '/setWebhook',
+      {
+        method: 'post',
+        contentType: 'application/json',
+        payload: JSON.stringify({ url: botUrl, drop_pending_updates: true }),
+        muteHttpExceptions: true
+      }
+    );
+    return JSON.parse(res.getContentText());
+  } catch(e) {
+    return { ok: false, description: e.toString() };
+  }
+}
+
+function deleteTelegramWebhook() {
+  try {
+    const token = PropertiesService.getScriptProperties().getProperty('TG_BOT_TOKEN');
+    if (!token) return { ok: false, description: 'Токен не вказано' };
+    const res = UrlFetchApp.fetch(
+      'https://api.telegram.org/bot' + token + '/deleteWebhook?drop_pending_updates=true',
+      { muteHttpExceptions: true }
+    );
+    return JSON.parse(res.getContentText());
+  } catch(e) {
+    return { ok: false, description: e.toString() };
+  }
+}
+
+function getTelegramWebhookInfo() {
+  try {
+    const token = PropertiesService.getScriptProperties().getProperty('TG_BOT_TOKEN');
+    if (!token) return { ok: false, description: 'Токен не вказано' };
+    const res = UrlFetchApp.fetch(
+      'https://api.telegram.org/bot' + token + '/getWebhookInfo',
+      { muteHttpExceptions: true }
+    );
+    return JSON.parse(res.getContentText());
+  } catch(e) {
+    return { ok: false, description: e.toString() };
+  }
+}
 
 function includeModules() {
   return ACTIVE_MODULES.map(name => {
@@ -1875,4 +2265,24 @@ function includeModules() {
       return '';
     }
   }).join('\n');
+}
+
+function patchWakeupBlock() {
+  const ss  = getSpreadsheet();
+  const psh = ss.getSheetByName('Розпорядок_пункти');
+  if (!psh) return 'Аркуш не знайдено';
+  // Додаємо morning_wake першим рядком для wakeup
+  psh.insertRowBefore(2); // вставляємо перед першим рядком даних
+  psh.getRange(2, 1, 1, 9).setValues([
+    ['wakeup','morning_wake','☀️','Прокинувся', 1,'так','ні','так', 0]
+  ]);
+  // Оновлюємо порядок решти wakeup пунктів
+  const rows = psh.getRange(3, 1, psh.getLastRow()-2, 5).getValues();
+  rows.forEach((r, i) => {
+    if (String(r[0]).trim() === 'wakeup') {
+      psh.getRange(i+3, 5).setValue(parseInt(psh.getRange(i+3,5).getValue())+1);
+    }
+  });
+  SpreadsheetApp.flush();
+  return 'OK';
 }

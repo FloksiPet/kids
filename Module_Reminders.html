@@ -1,0 +1,566 @@
+<!-- ══ MODULE: Reminders — Нагадування ═══════════════════════════
+     Підключення: 'Reminders' в ACTIVE_MODULES
+     Вкладка: showSection('reminders')
+     ═════════════════════════════════════════════════════════════ -->
+<style>
+.rem-item {
+  display:flex; align-items:flex-start; gap:10px;
+  padding:10px 0;
+  border-bottom:1px solid rgba(255,255,255,.05);
+}
+.rem-item:last-child { border-bottom:none; }
+
+.rem-type-icon { font-size:22px; flex-shrink:0; margin-top:2px; }
+
+.rem-info { flex:1; min-width:0; }
+.rem-text {
+  font-size:13px; font-weight:700; color:var(--text);
+  line-height:1.4;
+}
+.rem-text.overdue { color:var(--danger); }
+.rem-text.today   { color:var(--sun); }
+
+.rem-meta { font-size:11px; color:var(--soft); margin-top:3px; }
+
+.rem-actions { display:flex; gap:6px; flex-shrink:0; }
+.rem-btn {
+  border:none; border-radius:8px; cursor:pointer;
+  font-family:'Nunito',sans-serif; font-size:12px;
+  font-weight:700; padding:5px 10px; transition:var(--tr);
+}
+.rem-btn-done { background:rgba(112,201,71,.15); color:var(--grass); }
+.rem-btn-del  { background:rgba(255,107,107,.12); color:var(--danger); }
+.rem-btn:active { transform:scale(.95); }
+
+.rem-badge {
+  display:inline-block; padding:2px 7px; border-radius:50px;
+  font-size:10px; font-weight:700; margin-left:6px;
+  vertical-align:middle;
+}
+.rem-badge-today   { background:rgba(255,183,3,.2);   color:var(--sun); }
+.rem-badge-overdue { background:rgba(255,107,107,.2); color:var(--danger); }
+
+.rem-section-header {
+  font-family:'Unbounded',sans-serif; font-size:10px;
+  font-weight:700; color:var(--soft); text-transform:uppercase;
+  letter-spacing:.04em; padding:10px 0 4px;
+}
+
+.rem-empty {
+  text-align:center; padding:20px;
+  font-size:13px; color:var(--soft);
+}
+</style>
+
+<!-- ══ HTML ══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-reminders">
+  <div class="section-title">🔔 Нагадування</div>
+
+  <!-- Форма додавання -->
+  <div class="card" style="border-color:rgba(255,183,3,.25);margin-bottom:12px">
+    <div class="card-title" style="cursor:pointer" onclick="toggleRemForm()">
+      ➕ Додати нагадування
+      <span id="remFormIcon" style="float:right">▼</span>
+    </div>
+    <div id="remAddForm" style="display:none;margin-top:12px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <div>
+          <div style="font-size:10px;color:var(--soft);margin-bottom:4px">Дата</div>
+          <input type="date" id="remDateInput" class="input-field" style="margin-top:0">
+        </div>
+        <div>
+          <div style="font-size:10px;color:var(--soft);margin-bottom:4px">Час (необов.)</div>
+          <input type="time" id="remTimeInput" class="input-field" style="margin-top:0">
+        </div>
+      </div>
+      <div style="margin-bottom:8px">
+        <div style="font-size:10px;color:var(--soft);margin-bottom:4px">Текст *</div>
+        <input class="input-field" id="remTextInput" placeholder="напр. Педіатр — планогий огляд" style="margin-top:0">
+      </div>
+      <div style="margin-bottom:10px">
+        <div style="font-size:10px;color:var(--soft);margin-bottom:4px">Тип</div>
+        <select class="input-field" id="remTypeInput" style="margin-top:0">
+          <option value="👨‍⚕️ Педіатр">👨‍⚕️ Педіатр</option>
+          <option value="🏊 Басейн">🏊 Басейн</option>
+          <option value="💊 Ліки">💊 Ліки</option>
+          <option value="🛒 Покупки">🛒 Покупки</option>
+          <option value="💉 Вакцинація">💉 Вакцинація</option>
+          <option value="📋 Інше">📋 Інше</option>
+        </select>
+      </div>
+      <button class="save-btn" style="background:rgba(255,183,3,.25);color:var(--sun)"
+        onclick="remSave()">💾 Зберегти</button>
+      <div class="sheets-status" id="remSaveStatus"></div>
+    </div>
+  </div>
+
+  <!-- Авто-синхронізація з ліків / вакцин / курсів -->
+  <div class="card" style="border-color:rgba(33,158,188,.25);margin-bottom:12px">
+    <div class="card-title">🔄 Авто-синхронізація</div>
+    <div style="font-size:12px;color:var(--soft);margin-bottom:10px;line-height:1.7">
+      Автоматично створює нагадування з:
+      <span style="color:var(--danger)">💊 ліків що закінчуються</span> ·
+      <span style="color:var(--purple)">💉 вакцин на 14 днів</span> ·
+      <span style="color:var(--sun)">📋 курсів лікування</span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <button class="btn btn-sky"
+        style="flex:0;padding:9px 16px;font-size:12px"
+        onclick="remAutoSync()">
+        🔄 Синхронізувати зараз
+      </button>
+      <button class="btn"
+        style="flex:0;padding:9px 16px;font-size:12px;background:var(--card2);color:var(--soft)"
+        onclick="remToggleAutoPanel()">
+        🔍 Що знайдено
+      </button>
+    </div>
+    <div class="sheets-status" id="remSyncStatus"></div>
+    <div id="remAutoPanel" style="display:none;margin-top:10px"></div>
+  </div>
+
+  <!-- Список нагадувань -->
+  <div class="card" id="remListCard">
+    <div id="remList">
+      <div class="rem-empty">⏳ Завантаження...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SCRIPT ═════════════════════════════════════════════════════ -->
+<script>
+(function(){
+'use strict';
+
+let _reminders = [];
+
+// ── Хук showSection ───────────────────────────────────────────
+(function hookRemTab(){
+  const orig = window.showSection;
+  if (typeof orig !== 'function'){ setTimeout(hookRemTab, 200); return; }
+  window.showSection = function(name){
+    orig.call(this, name);
+    if (name === 'reminders') loadRemindersModule();
+  };
+})();
+
+// ── Додати таб і нав-кнопку ──────────────────────────────────
+(function injectNavItems(){
+  // Таб у верхньому рядку — після вакцинації
+  const tabs = document.querySelector('.tabs');
+  if (tabs) {
+    const t = document.createElement('button');
+    t.className = 'tab';
+    t.setAttribute('onclick', "showSection('reminders')");
+    t.textContent = '🔔 Нагадування';
+    // Вставляємо після Вакцинації або в кінець перед Планом
+    const planTab = [...tabs.querySelectorAll('.tab')]
+      .find(el => el.textContent.includes('План'));
+    if (planTab) tabs.insertBefore(t, planTab);
+    else tabs.appendChild(t);
+  }
+
+  // Нав-кнопка знизу
+  const nav = document.querySelector('.bottom-nav');
+  if (nav) {
+    const n = document.createElement('button');
+    n.className = 'nav-item';
+    n.setAttribute('onclick', "showSection('reminders')");
+    n.innerHTML = '<span class="nav-icon">🔔</span>Нагад.';
+    // Перед Прогресом
+    const progressBtn = [...nav.querySelectorAll('.nav-item')]
+      .find(el => el.textContent.includes('Прогрес'));
+    if (progressBtn) nav.insertBefore(n, progressBtn);
+    else nav.appendChild(n);
+  }
+})();
+
+// ── Завантажити ───────────────────────────────────────────────
+window.loadRemindersModule = function() {
+  const list = document.getElementById('remList');
+  if (list) list.innerHTML = '<div class="rem-empty">⏳...</div>';
+  try {
+    google.script.run
+      .withSuccessHandler(_onRemData)
+      .withFailureHandler(e => {
+        if (list) list.innerHTML = '<div class="rem-empty">❌ ' + e.message + '</div>';
+      })
+      .getReminders();
+  } catch(e) {
+    if (list) list.innerHTML = '<div class="rem-empty">Apps Script недоступний</div>';
+  }
+};
+
+// Також викликається з index.html init
+window.loadReminders = window.loadRemindersModule;
+
+function _onRemData(res) {
+  _reminders = (res && res.reminders) || [];
+  _renderRemList();
+}
+
+function _renderRemList() {
+  const list = document.getElementById('remList');
+  if (!list) return;
+  if (!_reminders.length) {
+    list.innerHTML = '<div class="rem-empty">✅ Нагадувань немає</div>';
+    return;
+  }
+
+  const today   = _reminders.filter(r => r.isToday);
+  const future  = _reminders.filter(r => !r.isToday && !r.isOverdue);
+  const overdue = _reminders.filter(r => r.isOverdue);
+
+  let html = '';
+
+  if (today.length) {
+    html += '<div class="rem-section-header">📅 Сьогодні</div>';
+    today.forEach(r => { html += _remItemHTML(r); });
+  }
+  if (overdue.length) {
+    html += '<div class="rem-section-header">⚠️ Прострочені</div>';
+    overdue.forEach(r => { html += _remItemHTML(r); });
+  }
+  if (future.length) {
+    html += '<div class="rem-section-header">📆 Заплановані</div>';
+    future.forEach(r => { html += _remItemHTML(r); });
+  }
+
+  list.innerHTML = html;
+}
+
+function _remItemHTML(r) {
+  const icon     = r.type ? r.type.split(' ')[0] : '📋';
+  const textClass= r.isToday ? 'today' : r.isOverdue ? 'overdue' : '';
+  const badge    = r.isToday
+    ? '<span class="rem-badge rem-badge-today">Сьогодні</span>'
+    : r.isOverdue
+    ? '<span class="rem-badge rem-badge-overdue">Прострочено</span>'
+    : '';
+  const dateLine = [r.date, r.time].filter(Boolean).join(' · ');
+
+  return `<div class="rem-item" id="remitem_${r.id}">
+    <div class="rem-type-icon">${icon}</div>
+    <div class="rem-info">
+      <div class="rem-text ${textClass}">${r.text}${badge}</div>
+      ${dateLine ? `<div class="rem-meta">${dateLine}</div>` : ''}
+    </div>
+    <div class="rem-actions">
+      <button class="rem-btn rem-btn-done" onclick="remDone('${r.id}')">✓</button>
+      <button class="rem-btn rem-btn-del"  onclick="remDelete('${r.id}')">✕</button>
+    </div>
+  </div>`;
+}
+
+// ── Форма ─────────────────────────────────────────────────────
+window.toggleRemForm = function() {
+  const f  = document.getElementById('remAddForm');
+  const ic = document.getElementById('remFormIcon');
+  const open = f.style.display === 'none';
+  f.style.display = open ? 'block' : 'none';
+  ic.textContent  = open ? '▲' : '▼';
+  // Дефолт — сьогодні
+  if (open) {
+    const di = document.getElementById('remDateInput');
+    if (di && !di.value) {
+      di.value = new Date().toISOString().slice(0,10);
+    }
+  }
+};
+
+window.remSave = function() {
+  const text = (document.getElementById('remTextInput')||{}).value||'';
+  if (!text.trim()) {
+    if (typeof showStatus === 'function') showStatus('remSaveStatus','⚠ Введіть текст','err');
+    return;
+  }
+  const data = {
+    date      : (document.getElementById('remDateInput')||{}).value||'',
+    time      : (document.getElementById('remTimeInput')||{}).value||'',
+    text      : text.trim(),
+    type      : (document.getElementById('remTypeInput')||{}).value||'📋 Інше',
+    childName : (window.state && window.state.childName) || ''
+  };
+
+  const btn = document.querySelector('[onclick="remSave()"]');
+  if (btn) { btn.textContent='⏳...'; btn.disabled=true; }
+
+  try {
+    google.script.run
+      .withSuccessHandler(() => {
+        if (btn) { btn.textContent='✅ Збережено!'; btn.disabled=false;
+          setTimeout(()=>{ btn.textContent='💾 Зберегти'; },1800); }
+        if (typeof showStatus==='function') showStatus('remSaveStatus','✓','ok');
+        document.getElementById('remTextInput').value = '';
+        document.getElementById('remTimeInput').value = '';
+        document.getElementById('remAddForm').style.display='none';
+        document.getElementById('remFormIcon').textContent='▼';
+        loadRemindersModule();
+        if (typeof toast==='function') toast('✓ Нагадування додано','ok');
+      })
+      .withFailureHandler(e => {
+        if (btn) { btn.textContent='💾 Зберегти'; btn.disabled=false; }
+        if (typeof showStatus==='function') showStatus('remSaveStatus','✗ '+e.message,'err');
+      })
+      .addReminder(data);
+  } catch(e) {
+    if (btn) { btn.textContent='💾 Зберегти'; btn.disabled=false; }
+  }
+};
+
+window.remDone = function(id) {
+  const el = document.getElementById('remitem_' + id);
+  if (el) el.style.opacity = '0.4';
+  try {
+    google.script.run
+      .withSuccessHandler(() => {
+        if (typeof toast==='function') toast('✓ Виконано','ok');
+        loadRemindersModule();
+      })
+      .withFailureHandler(() => { if (el) el.style.opacity='1'; })
+      .markReminderDone(id);
+  } catch(e) { if (el) el.style.opacity='1'; }
+};
+
+window.remDelete = function(id) {
+  if (!confirm('Видалити нагадування?')) return;
+  try {
+    google.script.run
+      .withSuccessHandler(() => {
+        if (typeof toast==='function') toast('✓ Видалено','ok');
+        loadRemindersModule();
+      })
+      .withFailureHandler(() => {})
+      .deleteReminder(id);
+  } catch(e) {}
+};
+
+// ── Ініціалізація ─────────────────────────────────────────────// ── Авто-синхронізація ────────────────────────────────────────────────
+window.remAutoSync = function() {
+  const btn = document.querySelector('[onclick="remAutoSync()"]');
+  if (btn) { btn.textContent = '⏳...'; btn.disabled = true; }
+  if (typeof showStatus === 'function') {
+    showStatus('remSyncStatus', '⏳ Синхронізуємо...', '');
+  }
+  try {
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (btn) { btn.textContent = '🔄 Синхронізувати зараз'; btn.disabled = false; }
+        if (r && r.status === 'ok') {
+          const msg = r.added > 0
+            ? '✓ Створено ' + r.added + ' нових нагадувань'
+            : '✓ Все актуально — нових нагадувань немає';
+          if (typeof showStatus === 'function') showStatus('remSyncStatus', msg, 'ok');
+          if (typeof toast      === 'function') toast(msg, 'ok');
+          loadRemindersModule();
+          // Оновлюємо панель якщо відкрита
+          const panel = document.getElementById('remAutoPanel');
+          if (panel && panel.style.display !== 'none') {
+            remLoadAutoPanel();
+          }
+        } else {
+          const errMsg = '✗ ' + (r && r.message ? r.message : 'Помилка');
+          if (typeof showStatus === 'function') showStatus('remSyncStatus', errMsg, 'err');
+        }
+      })
+      .withFailureHandler(function(e) {
+        if (btn) { btn.textContent = '🔄 Синхронізувати зараз'; btn.disabled = false; }
+        if (typeof showStatus === 'function') {
+          showStatus('remSyncStatus', '✗ ' + e.message, 'err');
+        }
+      })
+      .autoGenerateReminders();
+  } catch(e) {
+    if (btn) { btn.textContent = '🔄 Синхронізувати зараз'; btn.disabled = false; }
+  }
+};
+
+window.remToggleAutoPanel = function() {
+  const panel = document.getElementById('remAutoPanel');
+  if (!panel) return;
+  if (panel.style.display !== 'none') {
+    panel.style.display = 'none';
+    return;
+  }
+  panel.style.display = '';
+  remLoadAutoPanel();
+};
+
+function remLoadAutoPanel() {
+  const panel = document.getElementById('remAutoPanel');
+  if (!panel) return;
+  panel.innerHTML = '<div style="font-size:12px;color:var(--soft)">⏳ Збираємо дані...</div>';
+
+  // Завантажуємо паралельно ліки, рецепти, вакцинації, поточні нагадування
+  let medsDone = false, vacsDone = false, remsDone = false;
+  let _meds = [], _vaccs = [], _rems = [];
+
+  function tryRender() {
+    if (!medsDone || !vacsDone || !remsDone) return;
+    _renderAutoPanel(panel, _meds, _vaccs, _rems);
+  }
+
+  try {
+    google.script.run
+      .withSuccessHandler(function(r) { _meds = r || []; medsDone = true; tryRender(); })
+      .withFailureHandler(function()  { medsDone = true; tryRender(); })
+      .getMedicines();
+  } catch(e) { medsDone = true; tryRender(); }
+
+  try {
+    google.script.run
+      .withSuccessHandler(function(r) { _vaccs = r || []; vacsDone = true; tryRender(); })
+      .withFailureHandler(function()  { vacsDone = true; tryRender(); })
+      .getVaccinations();
+  } catch(e) { vacsDone = true; tryRender(); }
+
+  try {
+    google.script.run
+      .withSuccessHandler(function(r) { _rems = (r && r.reminders) || []; remsDone = true; tryRender(); })
+      .withFailureHandler(function()  { remsDone = true; tryRender(); })
+      .getReminders();
+  } catch(e) { remsDone = true; tryRender(); }
+}
+
+function _renderAutoPanel(panel, meds, vaccs, rems) {
+  let html = '';
+  const today = new Date().toISOString().slice(0, 10);
+
+  // ── Ліки що закінчуються ────────────────────────────────────
+  const lowMeds = meds.filter(function(m) {
+    const qty  = parseFloat(m.qty)        || 0;
+    const dose = parseFloat(m.dosePerUse) || 1;
+    return dose > 0 && qty < dose * 3;
+  });
+  if (lowMeds.length) {
+    html += '<div style="font-size:11px;font-weight:700;color:var(--danger);margin:8px 0 6px">' +
+            '💊 Ліки на контролі (' + lowMeds.length + '):</div>';
+    lowMeds.forEach(function(m) {
+      const qty  = parseFloat(m.qty) || 0;
+      const dose = parseFloat(m.dosePerUse) || 1;
+      const icon = qty <= 0 ? '⛔' : '⚠️';
+      const info = qty <= 0 ? 'закінчились' : '~' + Math.floor(qty / dose) + ' доз';
+      const remId  = 'auto_med_' + m.name.replace(/\s+/g,'_').toLowerCase();
+      const hasRem = rems.some(function(r) {
+        return String(r.id || '').toLowerCase() === remId ||
+               (r.text && r.text.includes(m.name));
+      });
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;' +
+              'padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:12px">' +
+              '<span>' + icon + ' ' + m.name + ' — ' + info + '</span>' +
+              (hasRem
+                ? '<span style="font-size:10px;color:var(--grass)">✓ є нагадування</span>'
+                : '<button onclick="remCreateManual(\'💊 Купити: ' + m.name.replace(/'/g,"\\'") + '\',\'💊 Ліки\')" ' +
+                  'style="border:none;background:rgba(255,183,3,.2);color:var(--sun);' +
+                  'border-radius:6px;padding:3px 8px;font-size:10px;cursor:pointer">+ Нагадування</button>'
+              ) +
+              '</div>';
+    });
+    html += '<br>';
+  }
+
+  // ── Вакцинації на найближчі 14 днів ────────────────────────
+  const in14 = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const upcomingVaccs = vaccs.filter(function(v) {
+    return v.plannedDate && v.status !== 'Виконано' &&
+           v.plannedDate >= today && v.plannedDate <= in14;
+  });
+  if (upcomingVaccs.length) {
+    html += '<div style="font-size:11px;font-weight:700;color:var(--purple);margin:8px 0 6px">' +
+            '💉 Вакцинації на 14 днів (' + upcomingVaccs.length + '):</div>';
+    upcomingVaccs.forEach(function(v) {
+      const remId  = 'auto_vacc_' + String(v.id).replace(/\s+/g,'_').toLowerCase();
+      const hasRem = rems.some(function(r) {
+        return String(r.id || '').toLowerCase() === remId;
+      });
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;' +
+              'padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:12px">' +
+              '<span>💉 ' + v.name + (v.dose ? ' ' + v.dose : '') +
+              ' [' + v.plannedDate + ']</span>' +
+              (hasRem
+                ? '<span style="font-size:10px;color:var(--grass)">✓ є нагадування</span>'
+                : '<button onclick="remAutoSync()" ' +
+                  'style="border:none;background:rgba(180,130,255,.2);color:var(--purple);' +
+                  'border-radius:6px;padding:3px 8px;font-size:10px;cursor:pointer">🔄 Синхр.</button>'
+              ) +
+              '</div>';
+    });
+  }
+
+  if (!html) {
+    html = '<div style="font-size:12px;color:var(--grass);padding:8px 0">' +
+           '✅ Все актуально — нагадувань більше немає</div>';
+  }
+
+  panel.innerHTML = html;
+}
+
+window.remCreateManual = function(text, type) {
+  const todayDate = new Date();
+  const dd = String(todayDate.getDate()).padStart(2, '0');
+  const mm = String(todayDate.getMonth() + 1).padStart(2, '0');
+  const yy = todayDate.getFullYear();
+  try {
+    google.script.run
+      .withSuccessHandler(function() {
+        if (typeof toast === 'function') toast('✓ Нагадування створено', 'ok');
+        loadRemindersModule();
+        remLoadAutoPanel();
+      })
+      .withFailureHandler(function() {})
+      .addReminder({
+        date      : dd + '.' + mm + '.' + yy,
+        time      : '',
+        text      : text,
+        type      : type || '📋 Інше',
+        childName : (window.state && window.state.childName) || ''
+      });
+  } catch(e) {}
+};
+
+// ── Ініціалізація ─────────────────────────────────────────────────────
+const sec = document.getElementById('sec-reminders');
+if (sec && sec.classList.contains('active')) loadRemindersModule();
+
+// Авто-синхронізація через 4 сек після старту (тихо, без показу)
+setTimeout(function() {
+  if (typeof google !== 'undefined' && google.script) {
+    try {
+      google.script.run
+        .withSuccessHandler(function() {})
+        .withFailureHandler(function() {})
+        .autoGenerateReminders();
+    } catch(e) {}
+  }
+}, 4000);
+
+// Завантажуємо через 3 сек після старту для відображення сьогоднішніх
+setTimeout(function() {
+  _loadTodayBadge();
+}, 3000);
+
+function _loadTodayBadge() {
+  // Показуємо лічильник на таб якщо є сьогоднішні
+  try {
+    google.script.run
+      .withSuccessHandler(function(res) {
+        const today = (res && res.reminders) || [];
+        if (!today.length) return;
+        document.querySelectorAll('.tab').forEach(function(t) {
+          if (t.textContent.includes('Нагадування') && !t.querySelector('.rem-count')) {
+            const badge = document.createElement('span');
+            badge.className = 'rem-count';
+            badge.style.cssText = 'background:var(--danger);color:#fff;border-radius:50%;' +
+              'font-size:9px;font-weight:900;padding:1px 5px;margin-left:5px;vertical-align:middle';
+            badge.textContent = today.length;
+            t.appendChild(badge);
+          }
+        });
+      })
+      .withFailureHandler(function(){})
+      .getTodayReminders();
+  } catch(e) {}
+}
+
+})();
+</script>

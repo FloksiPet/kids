@@ -147,6 +147,12 @@ function setupShopping(ss) {
   Logger.log('✓ Shopping: аркуші готові');
 }
 
+function getShoppingPatches() {
+  return [
+    // { v: '3.X.0', desc: 'Покупки: ...', fn: function(ss) { ... } },
+  ];
+}
+
 // ── Покупки — читання ────────────────────────────────────────────
 function getShoppingList() {
   try {
@@ -216,6 +222,22 @@ function updateShoppingStatus(id, status) {
     const idx  = rows.findIndex(r => String(r[0]).trim() === id);
     if (idx === -1) return { status:'error', message:'Не знайдено' };
     sh.getRange(idx+2, 7).setValue(status);
+    sh.getRange(idx+2,11).setValue(kyivTime(null));
+    SpreadsheetApp.flush();
+    return { status:'ok' };
+  } catch(e) { return { status:'error', message:e.toString() }; }
+}
+
+// ── Покупки — оновити кількість ─────────────────────────────────
+function updateShoppingQty(id, qty) {
+  try {
+    const ss  = getSpreadsheet();
+    const sh  = ss.getSheetByName(SHOP_SHEET);
+    if (!sh || sh.getLastRow() < 2) return { status:'error' };
+    const rows = sh.getRange(2,1,sh.getLastRow()-1,1).getValues();
+    const idx  = rows.findIndex(r => String(r[0]).trim() === id);
+    if (idx === -1) return { status:'error', message:'Не знайдено' };
+    sh.getRange(idx+2, 4).setValue(qty);
     sh.getRange(idx+2,11).setValue(kyivTime(null));
     SpreadsheetApp.flush();
     return { status:'ok' };
@@ -307,6 +329,39 @@ function getBabyPrep() {
   } catch(e) {
     return { status:'error', message:e.toString(), items:[], stats:{} };
   }
+}
+
+function setBabyPrepEnabled(enabled) {
+  try {
+    const ss = getSpreadsheet();
+    const sh = initSheet(ss, S.settings, ['Параметр','Значення','Оновлено']);
+    const rows = sh.getLastRow() > 1
+      ? sh.getRange(2, 1, sh.getLastRow()-1, 2).getValues()
+      : [];
+    const idx = rows.findIndex(r => r[0] === 'BabyPrepEnabled');
+    const val = enabled ? 'так' : 'ні';
+    if (idx !== -1) {
+      sh.getRange(idx + 2, 2).setValue(val);
+      sh.getRange(idx + 2, 3).setValue(kyivTime(null));
+    } else {
+      sh.appendRow(['BabyPrepEnabled', val, kyivTime(null)]);
+    }
+    SpreadsheetApp.flush();
+    return { status: 'ok', enabled };
+  } catch(e) { return { status: 'error', message: e.toString() }; }
+}
+
+function getBabyPrepEnabled() {
+  try {
+    const ss   = getSpreadsheet();
+    const sh   = ss.getSheetByName(S.settings);
+    if (!sh || sh.getLastRow() < 2) return { enabled: true }; // за замовчуванням увімкнено
+    const rows = sh.getRange(2, 1, sh.getLastRow()-1, 2).getValues();
+    const row  = rows.find(r => r[0] === 'BabyPrepEnabled');
+    // якщо запису нема — увімкнено
+    if (!row) return { enabled: true };
+    return { enabled: String(row[1]).toLowerCase() !== 'ні' };
+  } catch(e) { return { enabled: true }; }
 }
 
 // ── BabyPrep — відмітити є/нема ─────────────────────────────────

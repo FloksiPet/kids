@@ -51,6 +51,13 @@ body { font-family: 'Nunito', sans-serif; background: var(--deep); color: var(--
 /* TABS */
 .tabs { display: flex; gap: 7px; padding: 0 16px 14px; overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
+
+@media (hover: hover) {
+  .tabs { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; }
+  .tabs::-webkit-scrollbar { display: block; height: 4px; }
+  .tabs::-webkit-scrollbar-thumb { background: rgba(255,255,255,.2); border-radius: 2px; }
+  .tabs::-webkit-scrollbar-track { background: transparent; }
+}
 .tab { flex-shrink: 0; padding: 7px 14px; border-radius: 50px; font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 700; border: none; cursor: pointer; background: var(--card); color: var(--soft); transition: var(--tr); }
 .tab.active { background: var(--sun); color: var(--deep); }
 
@@ -90,6 +97,16 @@ body { font-family: 'Nunito', sans-serif; background: var(--deep); color: var(--
 .rt-dot-night { background: rgba(100,100,150,.28); }
 .rt-title { font-size: 14px; font-weight: 700; color: var(--text); }
 .rt-desc { font-size: 12px; color: var(--soft); margin-top: 2px; line-height: 1.5; }
+
+  /* Анімація будильника */
+  @keyframes alarmPulse {
+    0%,100%{ box-shadow:0 0 0 0 rgba(180,130,255,.4); }
+    50%    { box-shadow:0 0 0 12px rgba(180,130,255,0); }
+  }
+  .alarm-ringing {
+    animation: alarmPulse 1s infinite;
+    border-color: var(--purple) !important;
+  }
 
 /* EXERCISE CARDS */
 .ex-card { background: var(--card2); border-radius: var(--radius); margin-bottom: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,.05); }
@@ -165,6 +182,16 @@ body { font-family: 'Nunito', sans-serif; background: var(--deep); color: var(--
 .tip-box { background: rgba(112,201,71,.07); border-left: 3px solid var(--grass); border-radius: 0 10px 10px 0; padding: 10px 14px; margin: 10px 0; font-size: 13px; color: var(--soft); line-height: 1.6; }
 .info-box { background: rgba(33,158,188,.08); border-left: 3px solid var(--sky); border-radius: 0 10px 10px 0; padding: 10px 14px; margin: 10px 0; font-size: 13px; color: var(--soft); line-height: 1.6; }
 .warn-box { background: rgba(255,107,107,.08); border-left: 3px solid var(--danger); border-radius: 0 10px 10px 0; padding: 10px 14px; margin: 10px 0; font-size: 13px; color: var(--soft); line-height: 1.6; }
+
+
+/* DROP DOWN */
+select option {
+  background: var(--card);
+  color: var(--text);
+}
+select {
+  color-scheme: dark;
+}
 
 /* FOOD SECTION */
 .meal-card { background: var(--card); border-radius: var(--radius); margin-bottom: 14px; overflow: hidden; border: 1px solid rgba(255,255,255,.06); }
@@ -355,6 +382,24 @@ body { font-family: 'Nunito', sans-serif; background: var(--deep); color: var(--
 /* ── DRAG AND DROP ───────────────────────────── */
 .flow-block.dragging    { opacity:.4; transform:scale(.98); }
 .flow-block.drag-over   { border-color:var(--sky)!important; background:rgba(33,158,188,.08)!important; }
+
+@keyframes napPulse {
+  0%,100% { box-shadow:0 0 0 0 rgba(180,130,255,.5); background:rgba(180,130,255,.25); }
+  50%     { box-shadow:0 0 0 8px rgba(180,130,255,0); background:rgba(180,130,255,.45); }
+}
+.nap-active-indicator {
+  display:inline-flex; align-items:center; gap:5px;
+  font-size:11px; font-weight:700; color:var(--purple);
+  background:rgba(180,130,255,.15); border:1px solid rgba(180,130,255,.35);
+  border-radius:50px; padding:2px 9px; margin-left:6px;
+  animation:napPulse 1.8s infinite;
+}
+.fbcheck-nap-sleeping {
+  background:rgba(180,130,255,.3) !important;
+  border-color:var(--purple) !important;
+  animation:napPulse 1.8s infinite;
+  cursor:pointer;
+}
 .drag-handle { 
   cursor:grab; padding:6px 10px 6px 6px; 
   color:rgba(255,255,255,.3); font-size:18px; 
@@ -400,7 +445,11 @@ body { font-family: 'Nunito', sans-serif; background: var(--deep); color: var(--
     <button class="tab"         onclick="showSection('sleep')">🌙 Сон</button>
     <button class="tab"         onclick="showSection('assess')">📋 Оцінка</button>
     <button class="tab"         onclick="showSection('pharmacy')">💊 Аптечка</button>
+    <button class="tab"         onclick="showSection('prescriptions')">📋 Курси лікування</button>
     <button class="tab"         onclick="showSection('vaccination')">💉 Вакцинація</button>
+    <button class="tab"         onclick="showSection('shopping')">🛒 Покупки</button>
+    <button class="tab"         onclick="showSection('complementary')">🥕 Прикорм</button>
+    <button class="tab"         onclick="showSection('babyprep')">🍼 Пакунок</button>
     <button class="tab"         onclick="showSection('plan')">🗓 План</button>
     <button class="tab"         onclick="showSection('scripts')">💬 Скрипти</button>
     <button class="tab"         onclick="showSection('progress')">📊 Прогрес</button>
@@ -534,19 +583,77 @@ body { font-family: 'Nunito', sans-serif; background: var(--deep); color: var(--
 
     <!-- Сон quick -->
     <div class="sleep-card">
-      <div class="card-title" style="color:var(--purple)">🌙 Сон — швидкий запис</div>
-      <div style="display:flex;gap:8px;margin-bottom:10px">
-        <button class="sleep-btn sleep-btn-start" style="flex:1" onclick="startSleep('Нічний')">🌙 Нічний</button>
-        <button class="sleep-btn sleep-btn-start" style="flex:1;background:rgba(180,130,255,.4)" onclick="startSleep('Денний')">😴 Денний</button>
+  <div class="card-title" style="color:var(--purple)">🌙 Сон — швидкий запис</div>
+
+  <!-- Кнопка прокидання вранці -->
+  <div style="margin-bottom:10px">
+    <div style="font-size:11px;color:var(--soft);margin-bottom:6px">🌅 Ранкове прокидання</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="sleep-btn" style="flex:1;background:rgba(255,183,3,.3);color:var(--text)"
+        onclick="logMorningWake()">☀️ Прокинувся зараз</button>
+      <input type="time" id="morningWakeTime"
+        style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+               border-radius:8px;padding:8px 10px;color:var(--text);
+               font-family:'Nunito',sans-serif;font-size:13px;outline:none;width:100px">
+      <button class="sleep-btn" style="flex:0;padding:8px 12px;background:rgba(255,183,3,.2);color:var(--sun);font-size:12px"
+        onclick="logMorningWakeManual()">✓</button>
+    </div>
+    <div class="sheets-status" id="morningWakeStatus"></div>
+  </div>
+
+  <div style="height:1px;background:rgba(255,255,255,.06);margin-bottom:10px"></div>
+
+  <!-- Запуск сну -->
+  <div style="display:flex;gap:8px;margin-bottom:10px">
+    <button class="sleep-btn sleep-btn-start" style="flex:1" onclick="startSleep('Нічний')">🌙 Нічний</button>
+    <button class="sleep-btn sleep-btn-start" style="flex:1;background:rgba(180,130,255,.4)" onclick="startSleep('Денний')">😴 Денний</button>
+  </div>
+
+  <!-- Активний сон -->
+  <div id="sleepActiveBlock" style="display:none">
+    <div style="font-size:12px;color:var(--soft);text-align:center;margin-bottom:4px" id="sleepTypeLabel">Сон</div>
+    <div class="sleep-timer" id="sleepTimerDisplay">0:00</div>
+
+    <!-- Будильник -->
+    <div style="background:rgba(180,130,255,.08);border:1px solid rgba(180,130,255,.2);
+                border-radius:10px;padding:10px 12px;margin-bottom:10px">
+      <div style="font-size:11px;color:var(--purple);margin-bottom:6px">⏰ Прокинеться о</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="time" id="sleepAlarmTime"
+          style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+                 border-radius:8px;padding:7px 10px;color:var(--text);
+                 font-family:'Nunito',sans-serif;font-size:13px;outline:none;flex:1"
+          onchange="setSleepAlarm(this.value)">
+        <div style="font-size:11px;color:var(--soft)" id="alarmCountdown"></div>
+        <button onclick="clearSleepAlarm()"
+          style="background:rgba(255,107,107,.15);border:1px solid rgba(255,107,107,.25);
+                 border-radius:8px;padding:6px 10px;color:var(--danger);font-size:11px;
+                 font-weight:700;cursor:pointer">✕</button>
       </div>
-      <div id="sleepActiveBlock" style="display:none">
-        <div style="font-size:12px;color:var(--soft);text-align:center;margin-bottom:4px" id="sleepTypeLabel">Сон</div>
-        <div class="sleep-timer" id="sleepTimerDisplay">0:00</div>
-        <div class="sleep-btn-row">
-          <button class="sleep-btn sleep-btn-wake" onclick="endSleep()">☀️ Прокинувся</button>
-          <button class="sleep-btn sleep-btn-cancel" onclick="cancelSleep()">✕</button>
-        </div>
+    </div>
+
+    <!-- Кнопки -->
+    <div class="sleep-btn-row">
+      <button class="sleep-btn sleep-btn-wake" onclick="endSleep()">☀️ Прокинувся</button>
+      <button class="sleep-btn" style="flex:0;padding:10px 14px;background:rgba(255,255,255,.08);
+              color:var(--soft)" onclick="endSleepManual()">🕐 Вказати час</button>
+      <button class="sleep-btn sleep-btn-cancel" onclick="cancelSleep()">✕</button>
+    </div>
+
+    <!-- Ручний ввід часу прокидання -->
+    <div id="manualWakeBlock" style="display:none;margin-top:10px;
+         background:rgba(255,255,255,.04);border-radius:10px;padding:10px">
+      <div style="font-size:11px;color:var(--soft);margin-bottom:6px">Час прокидання</div>
+      <div style="display:flex;gap:8px">
+        <input type="time" id="manualWakeTime"
+          style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+                 border-radius:8px;padding:7px 10px;color:var(--text);
+                 font-family:'Nunito',sans-serif;font-size:13px;outline:none;flex:1">
+        <button class="sleep-btn sleep-btn-wake" style="flex:0;padding:10px 14px"
+          onclick="endSleepWithManualTime()">✓ Зберегти</button>
       </div>
+    </div>
+  </div>
       <div id="sleepFormBlock" style="display:none" class="sleep-form">
         <div style="font-size:13px;font-weight:700;color:var(--purple);margin-bottom:12px">Як пройшов сон?</div>
         <div id="dryNightRow">
@@ -859,6 +966,17 @@ body { font-family: 'Nunito', sans-serif; background: var(--deep); color: var(--
     <div id="medTodayLog">
       <div class="card"><div class="card-text">Ліки ще не приймалися сьогодні.</div></div>
     </div>
+    <!-- Посилання на курси лікування -->
+    <div class="card" style="border-color:rgba(255,107,107,.25);margin-top:6px">
+      <div class="card-title">📋 Курси лікування</div>
+      <div class="card-text" style="margin-bottom:10px">
+        Регулярні препарати, розклад прийому, контроль нестачі.
+      </div>
+      <button class="save-btn" style="background:rgba(255,107,107,.3);color:#fff"
+        onclick="showSection('prescriptions')">
+        📋 Відкрити курси лікування →
+      </button>
+    </div>
   </div>
 
   
@@ -971,6 +1089,8 @@ body { font-family: 'Nunito', sans-serif; background: var(--deep); color: var(--
   <!-- ══════════════════ SETTINGS ══════════════════ -->
   <div class="section" id="sec-settings">
     <div class="section-title">⚙️ Налаштування</div>
+
+
     <!-- ПРОФІЛЬ ДИТИНИ -->
     <div class="card">
       <div class="card-title">👦 Профіль дитини</div>
@@ -1019,6 +1139,18 @@ body { font-family: 'Nunito', sans-serif; background: var(--deep); color: var(--
         </select>
       </div>
 
+      <div style="margin-top:10px">
+        <div class="setting-label">📅 Дата початку програми</div>
+        <div class="setting-sub">День 1 програми = цей день. Вправи прив'язані до нього, а не до Пн/Нд.</div>
+        <input class="input-field" id="programStartDate" type="date">
+        <div style="font-size:12px;color:var(--sky);margin-top:6px" id="programStartInfo">—</div>
+        <button class="btn btn-sky"
+          style="margin-top:8px;padding:9px 16px;font-size:12px"
+          onclick="setProgramStartToday()">
+          🗓 Почати програму сьогодні
+        </button>
+      </div>
+
       <button class="save-btn" onclick="saveSettings()">💾 Зберегти профіль</button>
       <div class="sheets-status" id="settingsStatus"></div>
     </div>
@@ -1055,6 +1187,8 @@ body { font-family: 'Nunito', sans-serif; background: var(--deep); color: var(--
       <button class="save-btn" style="background:var(--sky)" onclick="saveMeasurement()">📏 Зберегти вимірювання</button>
       <div class="sheets-status" id="measStatus"></div>
     </div>
+
+
 
     <div class="card" style="border-color:rgba(33,158,188,.25)">
       <div class="card-title">📊 Google Таблиця</div>
@@ -1126,6 +1260,15 @@ body { font-family: 'Nunito', sans-serif; background: var(--deep); color: var(--
       <div id="patchInfoContent"><div class="card-text">Завантаження...</div></div>
     </div>
 
+     <!-- BabyPrep вмикач — вставляється модулем Shopping -->
+    <div class="card" style="border-color:rgba(255,183,3,.2)">
+      <div class="card-title">🍼 Модулі</div>
+      <div id="babyPrepToggleWrap">
+        <div style="font-size:12px;color:var(--soft)">Завантаження...</div>
+      </div>
+    </div>   
+
+
     <div class="card">
       <div class="card-title">ℹ️ Про платформу</div>
       <div class="card-text" style="font-size:13px;line-height:1.9">
@@ -1151,8 +1294,10 @@ body { font-family: 'Nunito', sans-serif; background: var(--deep); color: var(--
   <button class="nav-item"        onclick="showSection('sleep')"><span class="nav-icon">🌙</span>Сон</button>
   <button class="nav-item"        onclick="showSection('assess')"><span class="nav-icon">📋</span>Оцінка</button>
   <button class="nav-item"        onclick="showSection('pharmacy')"><span class="nav-icon">💊</span>Аптечка</button>
+  <button class="nav-item" onclick="showSection('prescriptions')"><span class="nav-icon">📋</span>Курси</button>
   <button class="nav-item"        onclick="showSection('vaccination')"><span class="nav-icon">💉</span>Вакц.</button>
-  <button class="nav-item"        onclick="showSection('progress')"><span class="nav-icon">📊</span>Прогрес</button>
+  <button class="nav-item"        onclick="showSection('shopping')"><span class="nav-icon">🛒</span>Покупки</button>
+<button class="nav-item"        onclick="showSection('progress')"><span class="nav-icon">📊</span>Прогрес</button>
   <button class="nav-item"        onclick="showSection('settings')"><span class="nav-icon">⚙️</span>Налаш</button>
 </div>
 
@@ -1169,6 +1314,32 @@ let PROGRAM = { exercises:[], program:[], weeks:[], scripts:[], month:1 };
 const DAY_NAMES      = ['Нд','Пн','Вт','Ср','Чт','Пт','Сб'];
 const DAY_NAMES_FULL = ["Неділя","Понеділок","Вівторок","Середа","Четвер","П'ятниця","Субота"];
 
+// ═══════════════════════════════════════════════
+//  ПРОГРАМНІ ДНІ — конвертація відносно дати старту
+// ═══════════════════════════════════════════════
+
+// Календарний день (0=Нд) → програмний день (0 = день старту)
+function toProgramDay(calendarDay) {
+  if (!state.programStartDate) return calendarDay;
+  const startDay = new Date(state.programStartDate).getDay();
+  return (calendarDay - startDay + 7) % 7;
+}
+
+// Програмний день → календарний (для порівняння з state.currentDay)
+function toCalendarDay(programDay) {
+  if (!state.programStartDate) return programDay;
+  const startDay = new Date(state.programStartDate).getDay();
+  return (programDay + startDay) % 7;
+}
+
+// Масив міток днів починаючи від дня старту
+function getProgramDayNames() {
+  const startDay = state.programStartDate
+    ? new Date(state.programStartDate).getDay()
+    : 0;
+  return Array.from({length:7}, (_,i) => DAY_NAMES[(startDay + i) % 7]);
+}
+
 const TAG_MAP = {
   lang:['Мова','tag-lang'], phys:['Фізика','tag-phys'],
   mind:['Мислення','tag-mind'], social:['Соціальність','tag-social'], self:['Самостійність','tag-self']
@@ -1177,6 +1348,7 @@ const TAG_MAP = {
 let state = {
   currentWeek : 1,
   currentDay  : new Date().getDay(),
+  programStartDate: '',
   completedEx : {},
   notes       : {},
   childName   : 'Маленький Герой',
@@ -1189,7 +1361,8 @@ let state = {
   sleepType   : '',
   sleepStart  : null,
   sleepTimerInterval: null,
-  sleepForm   : {},
+  sleepForm    : {},
+  sleepWakeAlarm: null,      // час будильника HH:MM
   assessAnswers: {}
 };
 
@@ -1201,6 +1374,7 @@ try { state.childName = localStorage.getItem('childName')||'Маленький �
 //  INIT
 // ═══════════════════════════════════════════════
 function init() {
+  SyncEngine.initSync();
   generateStars();
   startClock();
   buildMealCards();
@@ -1208,6 +1382,7 @@ function init() {
   loadDayConfig(); // завантажує блоки і потім будує розпорядок
   loadSettingsUI();
   loadChildProfile();
+  resumeSleepIfActive();
 
   // Pre-load recipes for inline search
   try {
@@ -1249,7 +1424,8 @@ function init() {
         if (s.childName) { state.childName = s.childName; document.getElementById('heroName').textContent = s.childName; }
         if (s.childBirth)   state.childBirth   = s.childBirth;
         if (s.currentMonth) state.currentMonth = parseInt(s.currentMonth)||1;
-        if (s.allergens)    state.allergens    = s.allergens;
+        if (s.allergens)         state.allergens         = s.allergens;
+        if (s.programStartDate)  state.programStartDate  = s.programStartDate;
         loadSettingsUI();
       })
       .getChildSettings();
@@ -1306,7 +1482,9 @@ function startClock() {
 // ═══════════════════════════════════════════════
 const SEC_KEYWORDS = {
   today:'День', food:'Їжа', sleep:'Сон', assess:'Оцін',
-  pharmacy:'Апт', vaccination:'Вакц', plan:'План', scripts:'Скр', progress:'Прог', settings:'Налаш'
+  pharmacy:'Апт', prescriptions:'Курс', vaccination:'Вакц',
+  plan:'План', scripts:'Скр', progress:'Прог', settings:'Налаш',
+  shopping:'Покуп', babyprep:'Пакун', complementary:'Прикорм'
 };
 
 
@@ -1340,21 +1518,26 @@ function buildDayGrid() {
   const grid = document.getElementById('dayGrid');
   if (!grid) return;
   grid.innerHTML = '';
-  DAY_NAMES.forEach((name,i) => {
+  // Показуємо 7 програмних днів (від дня старту програми)
+  const pNames = getProgramDayNames();
+  for (let prog = 0; prog < 7; prog++) {
+    const cal = toCalendarDay(prog);   // реальний день тижня для onclick
     const btn = document.createElement('button');
-    btn.className = 'day-btn'+(i===state.currentDay?' active':'');
-    btn.innerHTML = `<div class="dname">${name}</div><div class="dnum">${i+1}</div>`;
-    btn.onclick = () => { state.currentDay=i; buildDayGrid(); renderDay(i); };
+    btn.className = 'day-btn'+(cal===state.currentDay?' active':'');
+    btn.innerHTML = `<div class="dname">${pNames[prog]}</div><div class="dnum">День ${prog+1}</div>`;
+    btn.onclick = () => { state.currentDay=cal; buildDayGrid(); renderDay(cal); };
     grid.appendChild(btn);
-  });
+  }
 }
 
 // ═══════════════════════════════════════════════
 //  GET EXERCISES FOR DAY — з програми Sheets
 // ═══════════════════════════════════════════════
 function getExercisesForDay(day, week) {
+  // Конвертуємо календарний день → програмний (відносно дати старту)
+  const progDay = toProgramDay(day);
   // Крок 1: дивимося план місяця
-  const planItems = PROGRAM.program.filter(p => p.week===week && p.day===day);
+  const planItems = PROGRAM.program.filter(p => p.week===week && p.day===progDay);
   if (planItems.length > 0) {
     return planItems
       .sort((a,b)=>a.order-b.order)
@@ -1366,7 +1549,7 @@ function getExercisesForDay(day, week) {
   }
   // Fallback якщо план порожній — по тижнях/днях у бібліотеці
   return PROGRAM.exercises.filter(ex =>
-    ex.weeks.includes(week) && ex.days.includes(day)
+    ex.weeks.includes(week) && ex.days.includes(progDay)
   );
 }
 
@@ -1374,8 +1557,9 @@ function getExercisesForDay(day, week) {
 //  RENDER EXERCISES
 // ═══════════════════════════════════════════════
 function renderDay(day) {
+  const progDay = toProgramDay(day);   // для заголовку
   const titleEl = document.getElementById('dayTitle');
-  if (titleEl) titleEl.textContent = DAY_NAMES_FULL[day]+' — вправи';
+  if (titleEl) titleEl.textContent = DAY_NAMES_FULL[day]+' (День '+(progDay+1)+') — вправи';
   const exList = getExercisesForDay(day, state.currentWeek);
   const list   = document.getElementById('exerciseList');
   if (!list) return;
@@ -1591,11 +1775,18 @@ function buildScripts() {
 // ═══════════════════════════════════════════════
 //  СОН — УПРАВЛІННЯ
 // ═══════════════════════════════════════════════
-function startSleep(type) {
+function startSleep(type, resumedStart) {
   state.sleepActive = true;
   state.sleepType   = type;
-  state.sleepStart  = new Date();
+  state.sleepStart  = resumedStart ? new Date(resumedStart) : new Date();
   state.sleepForm   = {};
+
+  // Зберігаємо в localStorage для відновлення
+  try {
+    localStorage.setItem('activeSleep', JSON.stringify({
+      type, start: state.sleepStart.toISOString()
+    }));
+  } catch(e) {}
 
   const lbl = document.getElementById('sleepTypeLabel');
   if(lbl) lbl.textContent = type+' сон';
@@ -1619,25 +1810,234 @@ function startSleep(type) {
     const h=Math.floor(elapsed/3600), m=Math.floor((elapsed%3600)/60), s=elapsed%60;
     const el=document.getElementById('sleepTimerDisplay');
     if(el) el.textContent = h>0?`${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`:`${m}:${String(s).padStart(2,'0')}`;
+    // Перевіряємо будильник кожну хвилину
+    if (s === 0) updateAlarmCountdown();
   },1000);
 }
 
-function endSleep() {
+function endSleep(manualTimeStr) {
   if(!state.sleepActive) return;
   clearInterval(state.sleepTimerInterval);
-  state.sleepEnd = new Date();
+  clearSleepAlarm();
+  try { localStorage.removeItem('activeSleep'); } catch(e) {}
+
+  if (manualTimeStr) {
+    // Беремо сьогоднішню дату + вказаний час
+    const [h,m] = manualTimeStr.split(':').map(Number);
+    const d = new Date();
+    d.setHours(h, m, 0, 0);
+    state.sleepEnd = d;
+  } else {
+    state.sleepEnd = new Date();
+  }
 
   document.getElementById('sleepActiveBlock').style.display='none';
   document.getElementById('sleepFormBlock').style.display='';
   document.querySelectorAll('.sleep-opt').forEach(el=>el.classList.remove('sel'));
 }
 
+// Ручний ввід часу прокидання
+function endSleepManual() {
+  const block = document.getElementById('manualWakeBlock');
+  if (block) block.style.display = block.style.display === 'none' ? '' : 'none';
+  const inp = document.getElementById('manualWakeTime');
+  if (inp && !inp.value) {
+    const now = new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Kiev'}));
+    inp.value = String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  }
+}
+
+function endSleepWithManualTime() {
+  const inp = document.getElementById('manualWakeTime');
+  if (!inp || !inp.value) { endSleep(); return; }
+  endSleep(inp.value);
+}
+
+// Будильник
+function setSleepAlarm(timeStr) {
+  state.sleepWakeAlarm = timeStr;
+  try {
+    const saved = JSON.parse(localStorage.getItem('activeSleep')||'{}');
+    saved.alarm = timeStr;
+    localStorage.setItem('activeSleep', JSON.stringify(saved));
+  } catch(e) {}
+  updateAlarmCountdown();
+}
+
+function clearSleepAlarm() {
+  state.sleepWakeAlarm = null;
+  const inp = document.getElementById('sleepAlarmTime');
+  if (inp) inp.value = '';
+  const cd = document.getElementById('alarmCountdown');
+  if (cd) cd.textContent = '';
+  const card = document.querySelector('.sleep-card');
+  if (card) card.classList.remove('alarm-ringing');
+  if (state._alarmCheckInterval) {
+    clearInterval(state._alarmCheckInterval);
+    state._alarmCheckInterval = null;
+  }
+}
+
+function updateAlarmCountdown() {
+  if (!state.sleepWakeAlarm) return;
+  const now = new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Kiev'}));
+  const [h,m] = state.sleepWakeAlarm.split(':').map(Number);
+  const alarm = new Date(now);
+  alarm.setHours(h, m, 0, 0);
+  const diff = Math.round((alarm - now) / 60000);
+  const cd = document.getElementById('alarmCountdown');
+
+  if (diff <= 0 && diff > -3) {
+    // Будильник спрацьовує
+    if (cd) cd.textContent = '🔔 Час!';
+    const card = document.querySelector('.sleep-card');
+    if (card) card.classList.add('alarm-ringing');
+    toast('⏰ Час прокидатися!', 'info', 10000);
+  } else if (diff > 0) {
+    if (cd) cd.textContent = 'через ' + diff + ' хв';
+  } else {
+    if (cd) cd.textContent = '';
+  }
+}
+
+// Ранкове прокидання
+function logMorningWake() {
+  const now = new Date();
+  const kyiv = new Date(now.toLocaleString('en-US',{timeZone:'Europe/Kiev'}));
+  _saveMorningWake(kyiv.toISOString());
+}
+
+function logMorningWakeFromSchedule(key, blockId) {
+  const now = new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Kiev'}));
+  const val = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+  const inp = document.getElementById('time_morning_wake');
+  if (inp) inp.value = val;
+  dayLog.times['morning_wake'] = val;
+  dayLog.checked[key] = true;
+  saveDayLog();
+  updateBlockCheck(blockId);
+  updateDayProgress();
+  try {
+    google.script.run
+      .withSuccessHandler(() => toast('☀️ Прокидання записано! ' + val, 'ok'))
+      .saveSleepLog({
+        sleepType : 'Прокидання',
+        startTime : now.toISOString(),
+        endTime   : now.toISOString(),
+        dryNight  : '', fallAsleep: '', moodAfter: '', quality: '',
+        note      : 'Ранкове прокидання ' + val,
+        childName : state.childName,
+        date      : now.toISOString()
+      });
+  } catch(e) {}
+}
+
+function logMorningWakeManual() {
+  const inp = document.getElementById('morningWakeTime');
+  if (!inp || !inp.value) { logMorningWake(); return; }
+  const [h,m] = inp.value.split(':').map(Number);
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  _saveMorningWake(d.toISOString());
+}
+
+function _saveMorningWake(isoTime) {
+  const tid = toast('Записуємо прокидання...','loading');
+  try {
+    google.script.run
+      .withSuccessHandler(()=>{
+        dismissToast(tid);
+        toast('☀️ Прокидання записано!','ok');
+        showStatus('morningWakeStatus','✓ Збережено','ok');
+      })
+      .withFailureHandler(e=>{
+        dismissToast(tid);
+        showStatus('morningWakeStatus','✗ '+e.message,'err');
+      })
+      .saveSleepLog({
+        sleepType: 'Прокидання',
+        startTime: isoTime,
+        endTime: isoTime,
+        dryNight: '',
+        fallAsleep: '',
+        moodAfter: '',
+        quality: '',
+        note: 'Ранкове прокидання',
+        childName: state.childName,
+        date: isoTime
+      });
+  } catch(e){ showStatus('morningWakeStatus','✗ Помилка','err'); }
+}
+
+// Відновлення активного сну після перезавантаження
+function resumeSleepIfActive() {
+  try {
+    // 1. Відновлення швидкого сну (фіолетова картка)
+    const saved = JSON.parse(localStorage.getItem('activeSleep')||'null');
+    if (saved && saved.start) {
+      const elapsed = Math.floor((Date.now() - new Date(saved.start)) / 60000);
+      if (elapsed <= 480) {
+        startSleep(saved.type, saved.start); // з параметром → не створює новий рядок
+        if (saved.alarm) {
+          const inp = document.getElementById('sleepAlarmTime');
+          if (inp) inp.value = saved.alarm;
+          setSleepAlarm(saved.alarm);
+        }
+        toast('😴 Сон відновлено (' + elapsed + ' хв)', 'info');
+        return;
+      } else {
+        localStorage.removeItem('activeSleep');
+      }
+    }
+    // 2. Якщо в розпорядку є nap_start без wake — показуємо нагадування
+    const napStart = dayLog.times && dayLog.times['nap_start'];
+    const napWake  = dayLog.times && dayLog.times['nap_start_wake'];
+    if (napStart && !napWake) {
+      const now    = new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Kiev'}));
+      const parts  = napStart.split(':').map(Number);
+      const startD = new Date(now);
+      startD.setHours(parts[0], parts[1], 0, 0);
+      const elapsed = Math.max(0, Math.floor((now - startD) / 60000));
+      if (elapsed <= 480)
+        toast('😴 Денний сон з ' + napStart + ' (' + elapsed + ' хв) — натисни ☀️ у розпорядку', 'info', 6000);
+    }
+  } catch(e) {}
+}
+
 function cancelSleep() {
   clearInterval(state.sleepTimerInterval);
   state.sleepActive=false;
+  clearSleepAlarm();
+  try { localStorage.removeItem('activeSleep'); } catch(e) {}
   const block=document.getElementById('sleepActiveBlock'); if(block) block.style.display='none';
   const form=document.getElementById('sleepFormBlock'); if(form) form.style.display='none';
   document.querySelectorAll('.sleep-btn-start').forEach(b=>b.style.display='');
+}
+
+// Записує поточний сон в історію і скидає поля для нового
+function startNewNap() {
+  const start = (dayLog.times && dayLog.times['nap_start'])      || '';
+  const wake  = (dayLog.times && dayLog.times['nap_start_wake']) || '';
+  const dur   = start && wake ? calcSleepDuration(start, wake) : '?';
+  if (!dayLog.napHistory) dayLog.napHistory = [];
+  if (start) dayLog.napHistory.push({ start, wake: wake || '?', dur });
+  delete dayLog.times['nap_start'];
+  delete dayLog.times['nap_start_wake'];
+  delete dayLog.checked['nap_nap_start'];
+  try { localStorage.removeItem('sleepStartRowId_nap_start'); } catch(e) {}
+  saveDayLog();
+  const napBlock = DAY_FLOW_BLOCKS.find(function(b){ return b.id === 'nap'; });
+  if (napBlock) {
+    const fbEl = document.getElementById('fb_nap');
+    if (fbEl) {
+      const newEl = buildFlowBlock(napBlock);
+      fbEl.replaceWith(newEl);
+      enableDragDrop(document.getElementById('dayFlowList'));
+      const body = document.getElementById('fbbody_nap');
+      if (body) body.classList.add('open');
+    }
+  }
+  toast('😴 Вкажіть час нового сну у розпорядку', 'info', 4000);
 }
 
 function selSleep(key, el, val) {
@@ -1648,35 +2048,58 @@ function selSleep(key, el, val) {
 }
 
 function saveSleepForm() {
-  const note=(document.getElementById('sleepFormNote')||{}).value||'';
-  const payload={
+  const note = (document.getElementById('sleepFormNote')||{}).value||'';
+  const payload = {
     sleepType  : state.sleepType,
-    startTime  : state.sleepStart  ? state.sleepStart.toISOString()  : null,
-    endTime    : state.sleepEnd    ? state.sleepEnd.toISOString()    : null,
-    dryNight   : state.sleepType==='Нічний' ? (state.sleepForm.dryNight||'') : 'н/з',
-    fallAsleep : state.sleepForm.fallAsleep||'',
-    moodAfter  : state.sleepForm.moodAfter||'',
-    quality    : state.sleepForm.quality||'',
-    note, childName:state.childName, date:new Date().toISOString()
+    startTime  : state.sleepStart ? state.sleepStart.toISOString() : null,
+    endTime    : state.sleepEnd   ? state.sleepEnd.toISOString()   : new Date().toISOString(),
+    dryNight   : state.sleepType === 'Нічний' ? (state.sleepForm.dryNight||'') : 'н/з',
+    fallAsleep : state.sleepForm.fallAsleep || '',
+    moodAfter  : state.sleepForm.moodAfter  || '',
+    quality    : state.sleepForm.quality    || '',
+    note, childName: state.childName, date: new Date().toISOString()
+  };
+  // Шукаємо збережений rowId щоб ОНОВИТИ запис, а не створити новий
+  let rowId = null;
+  try {
+    rowId = parseInt(localStorage.getItem('quickSleepRowId')) || null;
+    if (!rowId) {
+      const s = JSON.parse(localStorage.getItem('activeSleep')||'{}');
+      rowId = parseInt(s.rowId) || null;
+    }
+    if (!rowId && state.sleepType === 'Денний')
+      rowId = parseInt(localStorage.getItem('sleepStartRowId_nap_start')) || null;
+  } catch(e) {}
+  if (rowId) payload.rowId = rowId;
+  const cleanup = function() {
+    try { localStorage.removeItem('quickSleepRowId'); } catch(e) {}
+    try { localStorage.removeItem('sleepStartRowId_nap_start'); } catch(e) {}
+    try { localStorage.removeItem('activeSleep'); } catch(e) {}
+  };
+  const onDone = function(r) {
+    toast('✓ Сон записано! ' + Math.round(r.duration||0) + ' хв', 'ok');
+    showStatus('sleepFormStatus','✓ Збережено!','ok');
+    cleanup();
+    setTimeout(function() {
+      const fb = document.getElementById('sleepFormBlock');
+      if (fb) fb.style.display = 'none';
+      document.querySelectorAll('.sleep-btn-start').forEach(function(b){ b.style.display=''; });
+      state.sleepActive = false;
+      try { google.script.run.withSuccessHandler(renderSleepStats).getSleepStats(); } catch(e2) {}
+    }, 2000);
   };
   try {
-    const _sleepTid = toast('Зберігаємо сон...','loading');
-    google.script.run
-      .withSuccessHandler(r=>{
-        dismissToast(_sleepTid);
-        toast('✓ Сон записано! '+Math.round(r.duration||0)+' хв','ok');
-        showStatus('sleepFormStatus','✓ Збережено!','ok');
-        setTimeout(()=>{
-          document.getElementById('sleepFormBlock').style.display='none';
-          document.querySelectorAll('.sleep-btn-start').forEach(b=>b.style.display='');
-          state.sleepActive=false;
-          try { google.script.run.withSuccessHandler(renderSleepStats).getSleepStats(); } catch(e){}
-        },2000);
-      })
-      .withFailureHandler(e=>showStatus('sleepFormStatus','✗ '+e.message,'err'))
-      .saveSleepLog(payload);
-  } catch(e){ showStatus('sleepFormStatus','✗ Помилка','err'); }
+    const _tid = toast('Зберігаємо сон...','loading');
+    const onS  = function(r){ dismissToast(_tid); onDone(r); };
+    const onF  = function(e){ dismissToast(_tid); showStatus('sleepFormStatus','✗ '+e.message,'err'); };
+    if (rowId) {
+      google.script.run.withSuccessHandler(onS).withFailureHandler(onF).updateSleepLog(payload);
+    } else {
+      google.script.run.withSuccessHandler(onS).withFailureHandler(onF).saveSleepLog(payload);
+    }
+  } catch(e) { showStatus('sleepFormStatus','✗ Помилка','err'); }
 }
+    
 
 function renderSleepStats(s) {
   const c=document.getElementById('sleepStatsCards'); if(!c) return;
@@ -2136,20 +2559,53 @@ function saveSettings() {
   state.childName   =(document.getElementById('childName')||{}).value||'Маленький Герой';
   state.childBirth  =(document.getElementById('childBirth')||{}).value||'';
   state.currentMonth=parseInt((document.getElementById('currentMonth')||{}).value)||1;
-  state.allergens   =(document.getElementById('allergens')||{}).value||'';
+  state.allergens        =(document.getElementById('allergens')||{}).value||'';
+  state.programStartDate =(document.getElementById('programStartDate')||{}).value||'';
   childProfile.emoji=(document.getElementById('childEmoji')||{}).value||childProfile.emoji;
   childProfile.city =(document.getElementById('childCity')||{}).value||childProfile.city;
   try { localStorage.setItem('childName',state.childName); } catch(e){}
   document.getElementById('heroName').textContent = state.childName;
   updateHeroAge();
+  updateProgramStartInfo();
+  // Перебудовуємо сітку днів з новим стартом
+  buildDayGrid();
+  buildWeekGridSmall();
+  renderDay(state.currentDay);
   
   try {
     const _settTid = toast('Зберігаємо налаштування...','loading');
     google.script.run
       .withSuccessHandler(()=>{ dismissToast(_settTid); toast('✓ Налаштування збережено','ok'); showStatus('settingsStatus','✓ Збережено','ok'); })
       .saveChildSettings({ childName:state.childName, childBirth:state.childBirth,
-        currentMonth:state.currentMonth, allergens:state.allergens });
+        currentMonth:state.currentMonth, allergens:state.allergens,
+        programStartDate:state.programStartDate });
   } catch(e){ showStatus('settingsStatus','✓ Збережено локально','ok'); }
+}
+
+// ── СТАРТ ПРОГРАМИ ────────────────────────────────────────────
+function setProgramStartToday() {
+  const today = new Date().toISOString().slice(0,10);
+  state.programStartDate = today;
+  const ps = document.getElementById('programStartDate');
+  if (ps) ps.value = today;
+  updateProgramStartInfo();
+  buildDayGrid();
+  buildWeekGridSmall();
+  renderDay(state.currentDay);
+  toast('✓ Програма починається сьогодні!', 'ok');
+}
+
+function updateProgramStartInfo() {
+  const el = document.getElementById('programStartInfo');
+  if (!el) return;
+  if (!state.programStartDate) { el.textContent = 'Дата не вказана — дні відображаються за календарем'; return; }
+  const d       = new Date(state.programStartDate);
+  const dayName = DAY_NAMES_FULL[d.getDay()];
+  const today   = new Date();
+  const diffDay = Math.floor((today - d) / 86400000);
+  const progDay = (diffDay % 7) + 1;
+  el.textContent = 'Старт: ' + dayName + ' ' + state.programStartDate
+    + ' · Зараз програмний день ' + progDay;
 }
 
 function testConnection() {
@@ -2252,7 +2708,13 @@ function showStatus(id, msg, cls) {
 const DEFAULT_DAY_FLOW_BLOCKS = [
   {id:"wakeup",    emoji:"🌅", name:"Прокидання і ранок",       time:"7:00–8:00",    color:"rgba(255,183,3,.15)",   borderColor:"rgba(255,183,3,.3)",   order:1,  active:true, hasTimer:false,hasGames:false,hasMeal:false,hasSleep:false,
    triggerText:"",
-   items:[{id:"potty_am",emoji:"🚽",label:"Горщик — одразу після підйому",note:"",hasRating:false,hasTime:false},{id:"wash",emoji:"💧",label:"Вмивання — разом",note:"",hasRating:false,hasTime:false},{id:"teeth",emoji:"🦷",label:"Чистка зубів — у кожного своя щітка",note:"",hasRating:false,hasTime:false},{id:"gymnastics",emoji:"🌅",label:"Зарядка 5 хв — під музику",hasTimer:true,timerMin:5,note:"",hasRating:false,hasTime:false}]},
+   items:[
+     {id:"morning_wake",emoji:"☀️",label:"Прокинувся",note:"",hasRating:false,hasTime:true},
+     {id:"potty_am",    emoji:"🚽",label:"Горщик — одразу після підйому",note:"",hasRating:false,hasTime:false},
+     {id:"wash",        emoji:"💧",label:"Вмивання — разом",note:"",hasRating:false,hasTime:false},
+     {id:"teeth",       emoji:"🦷",label:"Чистка зубів — у кожного своя щітка",note:"",hasRating:false,hasTime:false},
+     {id:"gymnastics",  emoji:"🌅",label:"Зарядка 5 хв — під музику",hasTimer:true,timerMin:5,note:"",hasRating:false,hasTime:false}
+   ]},
   {id:"breakfast", emoji:"🍳", name:"Сніданок",                 time:"8:00–8:30",   color:"rgba(255,183,3,.1)",    borderColor:"rgba(255,183,3,.2)",    order:2,  active:true, hasTimer:false,hasGames:false,hasMeal:true, hasSleep:false, mealType:"Сніданок",
    triggerText:"",
    items:[{id:"brekfast_ate",emoji:"✅",label:"Скільки з'їв",hasRating:true,note:"",hasTime:false}]},
@@ -2265,9 +2727,15 @@ const DEFAULT_DAY_FLOW_BLOCKS = [
   {id:"lunch",     emoji:"☀️", name:"Обід",                      time:"12:00–12:45", color:"rgba(33,158,188,.1)",   borderColor:"rgba(33,158,188,.25)", order:5,  active:true, hasTimer:false,hasGames:false,hasMeal:true, hasSleep:false, mealType:"Обід",
    triggerText:"🏗️ Вежа Монтессорі: миє овочі до варіння",
    items:[{id:"lunch_tower",emoji:"🏗️",label:"Вежа Монтессорі — мив/ліпив разом",note:"",hasRating:false,hasTime:false},{id:"lunch_ate",emoji:"✅",label:"Скільки з'їв",hasRating:true,note:"",hasTime:false},{id:"potty_pre_nap",emoji:"🚽",label:"Горщик перед сном",note:"",hasRating:false,hasTime:false}]},
-  {id:"nap",       emoji:"😴", name:"Денний сон",                time:"12:45–14:30", color:"rgba(100,80,160,.15)",  borderColor:"rgba(180,130,255,.25)",order:6,  active:true, hasTimer:false,hasGames:false,hasMeal:false,hasSleep:true,
+  {id:"nap", emoji:"😴", name:"Денний сон", time:"12:45–14:30",
+   color:"rgba(100,80,160,.15)", borderColor:"rgba(180,130,255,.25)",
+   order:6, active:true, hasTimer:false, hasGames:false, hasMeal:false, hasSleep:true,
    triggerText:"",
-   items:[{id:"toys_away",emoji:"🧹",label:"Іграшки в коробку",note:"",hasRating:false,hasTime:false},{id:"nap_ritual",emoji:"📖",label:"Тиха казка / пісня",note:"",hasRating:false,hasTime:false},{id:"nap_start",emoji:"😴",label:"Заснув",hasTime:true,note:"",hasRating:false}]},
+   items:[
+     {id:"toys_away",  emoji:"🧹", label:"Іграшки в коробку",   note:"", hasRating:false, hasTime:false},
+     {id:"nap_ritual", emoji:"📖", label:"Тиха казка / пісня",  note:"", hasRating:false, hasTime:false},
+     {id:"nap_start",  emoji:"😴", label:"Заснув",              note:"", hasRating:false, hasTime:true}
+   ]},
   {id:"activity2", emoji:"🎮", name:"Активність — Блок 2",      time:"14:30–16:00", color:"rgba(33,158,188,.1)",   borderColor:"rgba(33,158,188,.25)", order:7,  active:true, hasTimer:true, timerMin:60,hasGames:true,hasMeal:false,hasSleep:false,
    triggerText:"",
    items:[{id:"act2_done",emoji:"✅",label:"Блок завершено",note:"",hasRating:false,hasTime:false}]},
@@ -2282,7 +2750,13 @@ const DEFAULT_DAY_FLOW_BLOCKS = [
    items:[{id:"dinner_ate",emoji:"✅",label:"Скільки з'їв",hasRating:true,note:"",hasTime:false}]},
   {id:"bedtime",   emoji:"🌙", name:"Ритуал відбою",             time:"20:00–21:00", color:"rgba(100,80,160,.15)",  borderColor:"rgba(180,130,255,.25)",order:11, active:true, hasTimer:false,hasGames:false,hasMeal:false,hasSleep:false,
    triggerText:"",
-   items:[{id:"bed_wipe",emoji:"🛁",label:"Купання / обтирання",note:"",hasRating:false,hasTime:false},{id:"bed_teeth",emoji:"🦷",label:"Зуби разом",note:"",hasRating:false,hasTime:false},{id:"bed_potty",emoji:"🚽",label:"Горщик перед сном",note:"",hasRating:false,hasTime:false},{id:"bed_story",emoji:"📖",label:"Казка вголос",note:"",hasRating:false,hasTime:false},{id:"bed_lights",emoji:"🌙",label:"Гасимо світло",hasTime:true,note:"",hasRating:false}]}
+   items:[
+     {id:"bed_wipe",   emoji:"🛁",label:"Купання / обтирання",note:"",hasRating:false,hasTime:false},
+     {id:"bed_teeth",  emoji:"🦷",label:"Зуби разом",note:"",hasRating:false,hasTime:false},
+     {id:"bed_potty",  emoji:"🚽",label:"Горщик перед сном",note:"",hasRating:false,hasTime:false},
+     {id:"bed_story",  emoji:"📖",label:"Казка вголос",note:"",hasRating:false,hasTime:false},
+     {id:"bed_lights", emoji:"🌙",label:"Гасимо світло",hasTime:true,note:"",hasRating:false}
+   ]}
 ];
 
 const DEFAULT_GAME_TYPES = [
@@ -2328,13 +2802,15 @@ function loadDayConfig() {
             .sort((a, b) => (a.order||99) - (b.order||99));
         }
 
-        // Перебудовуємо розпорядок
-        buildDayFlow();
-        showStatus('sheetsStatus', '● Розпорядок завантажено з таблиці', 'ok');
+        // Тягнемо актуальний стан дня → потім будуємо UI
+        SyncEngine.pull(function() {
+          buildDayFlow();
+          showStatus('sheetsStatus', '● Розпорядок завантажено з таблиці', 'ok');
+        });
       })
       .withFailureHandler(function() {
         // Fallback — defaults вже встановлені
-        buildDayFlow();
+        SyncEngine.pull(function() { buildDayFlow(); });
       })
       .getDayConfig();
   } catch(e) {
@@ -2370,6 +2846,153 @@ const dayLog = {
   } catch(e){}
 })();
 
+// ═══════════════════════════════════════════════════════════════
+//  SYNC ENGINE — двостороння синхронізація з Google Sheets
+//  Логіка: дія → localStorage → debounce 2сек → Sheets
+//          pull: порівняння timestamp → переможець записується скрізь
+// ═══════════════════════════════════════════════════════════════
+const SyncEngine = (function() {
+  const META_KEY  = 'daySync_meta';
+  let _debounce   = null;
+  let _busy       = false;
+  let _queued     = false;
+  let _retryTimer = null;
+
+  function _todayISO() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function _getMeta() {
+    try { return JSON.parse(localStorage.getItem(META_KEY) || '{}'); }
+    catch(e) { return {}; }
+  }
+
+  function _setMeta(obj) {
+    try { localStorage.setItem(META_KEY, JSON.stringify(obj)); }
+    catch(e) {}
+  }
+
+  // Викликається після кожного saveDayLog — планує відправку
+  function touch() {
+    const meta    = _getMeta();
+    meta.dirty    = true;
+    meta.clientTs = Date.now();
+    _setMeta(meta);
+    clearTimeout(_debounce);
+    _debounce = setTimeout(flush, 2000);
+  }
+
+  // Відправка пакету в Sheets
+  function flush() {
+    if (_busy) { _queued = true; return; }
+    const meta = _getMeta();
+    if (!meta.dirty) return;
+
+    _busy = true;
+    const today  = _todayISO();
+    const toSave = Object.assign({}, dayLog);
+
+    try {
+      google.script.run
+        .withSuccessHandler(function(r) {
+          _busy = false;
+          clearTimeout(_retryTimer);
+          if (_queued) { _queued = false; flush(); return; }
+          if (r && r.status === 'ok') {
+            const m    = _getMeta();
+            m.dirty    = false;
+            m.lastSync = Date.now();
+            _setMeta(m);
+            if (typeof toast === 'function') toast('✓ Збережено', 'ok', 1500);
+          }
+        })
+        .withFailureHandler(function() {
+          _busy = false;
+          if (_queued) { _queued = false; }
+          if (typeof toast === 'function') {
+            toast('📴 Збережено локально — синхронізуємо пізніше', 'info', 3000);
+          }
+          clearTimeout(_retryTimer);
+          _retryTimer = setTimeout(function() {
+            const m = _getMeta();
+            if (m.dirty) flush();
+          }, 30000);
+        })
+        .saveDayLogBatch({
+          date      : today,
+          childName : (window.state && state.childName) || '',
+          dayLog    : JSON.stringify(toSave),
+          clientTs  : meta.clientTs || Date.now(),
+          timestamp : new Date().toISOString()
+        });
+    } catch(e) {
+      // Офлайн
+      _busy = false;
+      if (typeof toast === 'function') {
+        toast('📴 Збережено локально — синхронізуємо пізніше', 'info', 3000);
+      }
+      clearTimeout(_retryTimer);
+      _retryTimer = setTimeout(function() {
+        const m = _getMeta();
+        if (m.dirty) flush();
+      }, 30000);
+    }
+  }
+
+  // Тягнемо з Sheets і мержимо по timestamp
+  function pull(onDone) {
+    const today = _todayISO();
+    try {
+      google.script.run
+        .withSuccessHandler(function(r) {
+          if (r && r.dayLog) {
+            const meta     = _getMeta();
+            const clientTs = meta.clientTs || 0;
+            const serverTs = r.serverTs    || 0;
+
+            if (serverTs > clientTs) {
+              // Сервер новіший — оновлюємо локально
+              try {
+                const serverLog = JSON.parse(r.dayLog);
+                Object.keys(serverLog).forEach(function(k) {
+                  dayLog[k] = serverLog[k];
+                });
+                localStorage.setItem('dayLog_' + today, r.dayLog);
+                _setMeta({ dirty:false, clientTs:serverTs, lastSync:Date.now() });
+              } catch(e2) {
+                Logger.log && Logger.log('pull parse error: ' + e2);
+              }
+            } else if (clientTs > serverTs && meta.dirty) {
+              // Клієнт новіший — пушимо
+              flush();
+            }
+          }
+          if (onDone) onDone();
+        })
+        .withFailureHandler(function() {
+          // Офлайн — продовжуємо з локальними даними
+          if (onDone) onDone();
+        })
+        .getDayLogForDate(today);
+    } catch(e) {
+      if (onDone) onDone();
+    }
+  }
+
+  // Перевіряємо при старті чи є несинхронізовані дані з попередньої сесії
+  function initSync() {
+    const meta = _getMeta();
+    if (meta.dirty) {
+      setTimeout(function() {
+        const m = _getMeta();
+        if (m.dirty) flush();
+      }, 5000);
+    }
+  }
+
+  return { touch, flush, pull, initSync };
+})();
+
 function saveDayLog() {
   const today = new Date().toISOString().slice(0,10);
   try {
@@ -2377,6 +3000,8 @@ function saveDayLog() {
     const toSave = Object.assign({}, dayLog);
     localStorage.setItem('dayLog_'+today, JSON.stringify(toSave));
   } catch(e){}
+  // Планує авто-запис в Sheets через 2 секунди
+  SyncEngine.touch();
 }
 
 // ── ВІДОБРАЖЕННЯ РОЗПОРЯДКУ ──────────────────────
@@ -2401,9 +3026,27 @@ function buildFlowBlock(block) {
   wrapper.id = 'fb_' + block.id;
   wrapper.style.borderColor = block.borderColor || 'rgba(255,255,255,.05)';
 
-  const isDone   = isBlockDone(block);
-  const hasAny   = hasBlockAny(block);
-  const checkCls = isDone ? 'done' : hasAny ? 'partial' : '';
+    const isDone   = isBlockDone(block);
+    const hasAny   = hasBlockAny(block);
+    const checkCls = isDone ? 'done' : hasAny ? 'partial' : '';
+
+    // Статус денного сну для показу у згорнутому вигляді
+    const napStatus = (function() {
+      if (block.id !== 'nap') return '';
+      const sleepTime = dayLog.times['nap_start'] || '';
+      const wakeTime  = dayLog.times['nap_start_wake'] || '';
+      if (sleepTime && wakeTime) {
+        const dur = calcSleepDuration(sleepTime, wakeTime);
+        return `<span style="font-size:10px;color:var(--grass);margin-left:6px">✅ ${sleepTime}→${wakeTime} · ${dur}</span>`;
+      }
+      if (sleepTime && !wakeTime) {
+        // Рахуємо скільки вже спить
+        const now = new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Kiev'}));
+        const elapsed = calcSleepDuration(sleepTime, now.toTimeString().slice(0,5));
+        return `<span class="nap-active-indicator">⏰ сплять · ${elapsed}</span>`;
+      }
+      return '';
+    })();
 
   // Header
   wrapper.innerHTML = `
@@ -2414,11 +3057,14 @@ function buildFlowBlock(block) {
       <div style="flex:1;display:flex;align-items:center;gap:12px;cursor:pointer" onclick="toggleFlowBlock('${block.id}')">
       <div class="flow-block-icon">${block.emoji}</div>
       <div class="flow-block-info">
-        <div class="flow-block-name">${block.name}</div>
+        <div class="flow-block-name">${block.name}${napStatus}</div>
         <div class="flow-block-meta">${block.time || ''}</div>
       </div>
-      <div class="flow-block-check ${checkCls}" id="fbcheck_${block.id}" onclick="event.stopPropagation();toggleBlockDone('${block.id}')">
-        ${isDone ? '✓' : hasAny ? '—' : ''}
+      <div class="flow-block-check ${checkCls}${block.id==='nap'&&dayLog.times['nap_start']&&!dayLog.times['nap_start_wake']?' fbcheck-nap-sleeping':''}"
+           id="fbcheck_${block.id}"
+           onclick="event.stopPropagation();handleNapOrBlockDone('${block.id}')"
+           title="${block.id==='nap'&&dayLog.times['nap_start']&&!dayLog.times['nap_start_wake']?'Натисни — зафіксувати прокидання':''}">
+        ${block.id==='nap'&&dayLog.times['nap_start']&&!dayLog.times['nap_start_wake'] ? '⏰' : isDone ? '✓' : hasAny ? '—' : ''}
       </div>
       </div>
     </div>
@@ -2496,11 +3142,65 @@ function buildChecklistHTML(block) {
       html += '</div>';
     }
     if (item.hasTime) {
-      const t = dayLog.times[item.id] || '';
-      html += `<div style="margin-top:5px;display:flex;align-items:center;gap:8px">
-        <span style="font-size:11px;color:var(--soft)">🕐 Час:</span>
-        <input type="time" value="${t}" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:7px;padding:4px 8px;color:var(--text);font-size:12px;outline:none"
-          onchange="dayLog.times['${item.id}']=this.value;saveDayLog()">
+  const t             = dayLog.times[item.id] || '';
+  const isAsleep      = item.id === 'nap_start';
+  const isMorningWake = item.id === 'morning_wake';
+  const hasAlarm      = isAsleep && t;
+
+  if (isMorningWake) {
+    html += `<div style="margin-top:5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span style="font-size:11px;color:var(--soft)">☀️ Час:</span>
+      <input type="time" id="time_${item.id}" value="${t}"
+        style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+               border-radius:7px;padding:4px 8px;color:var(--text);font-size:12px;outline:none"
+        onchange="dayLog.times['${item.id}']=this.value;dayLog.checked['${key}']=true;saveDayLog();updateBlockCheck('${block.id}');updateDayProgress()">
+      <button onclick="logMorningWakeFromSchedule('${key}','${block.id}')"
+        style="background:rgba(255,183,3,.15);border:1px solid rgba(255,183,3,.3);
+               border-radius:8px;padding:5px 10px;color:var(--sun);font-size:11px;
+               font-weight:700;cursor:pointer">☀️ Зараз</button>
+    </div>`;
+  } else {
+    html += `<div style="margin-top:5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span style="font-size:11px;color:var(--soft)">${isAsleep ? '😴 Заснув:' : '🕐 Час:'}</span>
+      <input type="time" id="time_${item.id}" value="${t}"
+        style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+               border-radius:7px;padding:4px 8px;color:var(--text);font-size:12px;outline:none"
+        onchange="onSleepTimeSet('${item.id}',this.value,'${key}')">
+      ${hasAlarm ? `<span style="font-size:14px" title="Час засинання зафіксовано">⏰</span>` : ''}
+    </div>`;
+  }
+}
+
+
+
+    // Час прокидання — тільки якщо це пункт засинання
+    if (item.id === 'nap_start') {
+      const wakeKey = 'nap_start_wake';
+      const wt      = dayLog.times[wakeKey] || '';
+      const asleep  = dayLog.times['nap_start'] || '';
+      const dur     = (asleep && wt) ? calcSleepDuration(asleep, wt) : '';
+
+      html += `<div style="margin-top:8px;padding:8px 10px;background:rgba(112,201,71,.06);
+                    border:1px solid rgba(112,201,71,.15);border-radius:8px">
+        <div style="font-size:11px;color:var(--soft);margin-bottom:6px">
+          ☀️ Прокинувся${asleep ? ' (після ' + asleep + ')' : ' — спочатку вкажіть час засинання'}
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <input type="time" id="time_${wakeKey}" value="${wt}"
+            style="background:rgba(255,255,255,.06);
+                   border:1px solid ${wt ? 'rgba(112,201,71,.5)' : 'rgba(255,255,255,.12)'};
+                   border-radius:7px;padding:5px 9px;color:var(--text);font-size:13px;outline:none"
+            onchange="onWakeTimeSet('nap_start','${key}',this.value)"
+            ${!asleep ? 'disabled' : ''}>
+          <button onclick="onWakeNow('nap_start','${key}')"
+            style="background:rgba(112,201,71,.18);border:1px solid rgba(112,201,71,.35);
+                   border-radius:8px;padding:6px 11px;color:var(--grass);font-size:12px;
+                   font-weight:700;cursor:pointer;${!asleep ? 'opacity:.4;pointer-events:none' : ''}">
+            ☀️ Зараз
+          </button>
+          ${dur ? `<span style="font-family:'Unbounded',sans-serif;font-size:13px;
+                        font-weight:700;color:var(--grass)">😴 ${dur}</span>` : ''}
+        </div>
       </div>`;
     }
     html += `<textarea class="assess-note" id="cin_${key}" placeholder="Нотатка..." rows="1"
@@ -2594,8 +3294,30 @@ function toggleFlowBlock(blockId) {
 
 function toggleCheckItem(blockId, itemId) {
   const key  = blockId + '_' + itemId;
+
+  // Якщо це пункт засинання → перевіряємо що час встановлено
+  if ((itemId === 'nap_start' || itemId === 'bed_lights') && !dayLog.checked[key]) {
+    if (!dayLog.times[itemId]) {
+      // Авто-встановлюємо поточний час
+      const now = new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Kiev'}));
+      const val = String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+      dayLog.times[itemId] = val;
+      const inp = document.getElementById('time_' + itemId);
+      if (inp) inp.value = val;
+      onSleepTimeSet(itemId, val, key);
+    }
+  }
+
+  // Якщо це пункт прокидання (wake) → авто-час
+  if (itemId === 'nap_start' && dayLog.checked[key]) {
+    // Знімаємо галочку = дитина ще спить, нічого не робимо
+  }
+
   dayLog.checked[key] = !dayLog.checked[key];
   saveDayLog();
+
+  // Авто-зупинка сну при активності в іншому блоці
+  if (dayLog.checked[key]) autoStopSleepIfActive(blockId);
   // Update UI
   const cb = document.getElementById('cb_' + key);
   const cl = document.getElementById('cl_' + key);
@@ -2603,6 +3325,44 @@ function toggleCheckItem(blockId, itemId) {
   if (cl) cl.className = 'check-label' + (dayLog.checked[key] ? ' done' : '');
   updateBlockCheck(blockId);
   updateDayProgress();
+
+  // Авто-запис в Прикорм_лог коли відмічається cf_done
+  if (blockId.startsWith('cf_') && (itemId === 'cf_done' || itemId === 'custom_done') && dayLog.checked[key]) {
+    _saveCfFromSchedule(blockId);
+  }
+}
+
+function handleNapOrBlockDone(blockId) {
+  if (blockId === 'nap') {
+    const sleepTime = dayLog.times['nap_start'] || '';
+    const wakeTime  = dayLog.times['nap_start_wake'] || '';
+
+    if (sleepTime && !wakeTime) {
+      // ── Сон активний → фіксуємо прокидання зараз ──
+      const now = new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Kiev'}));
+      const val = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+      const key = 'nap_nap_start';
+      onWakeTimeSet('nap_start', key, val);
+
+      // Оновлюємо input у розгорнутому блоці якщо відкритий
+      const inp = document.getElementById('time_nap_start_wake');
+      if (inp) { inp.value = val; inp.style.borderColor = 'rgba(112,201,71,.5)'; }
+
+      // Перебудовуємо заголовок щоб прибрати анімацію
+      const fbEl = document.getElementById('fb_nap');
+      if (fbEl) {
+        const newBlock = DAY_FLOW_BLOCKS.find(b => b.id === 'nap');
+        if (newBlock) {
+          const rebuilt = buildFlowBlock(newBlock);
+          fbEl.replaceWith(rebuilt);
+          enableDragDrop(document.getElementById('dayFlowList'));
+        }
+      }
+      return;
+    }
+  }
+  // Для всіх інших блоків — стандартна поведінка
+  toggleBlockDone(blockId);
 }
 
 function toggleBlockDone(blockId) {
@@ -2615,6 +3375,12 @@ function toggleBlockDone(blockId) {
   saveDayLog();
   updateBlockCheck(blockId);
   updateDayProgress();
+
+  // Авто-запис в Прикорм_лог при зовнішньому чекбоксі
+  // isDone=false означає що щойно ПОЗНАЧИЛИ як виконано (не знімали)
+  if (blockId.startsWith('cf_') && !isDone) {
+    _saveCfFromSchedule(blockId);
+  }
 }
 
 function updateBlockCheck(blockId) {
@@ -2626,6 +3392,28 @@ function updateBlockCheck(blockId) {
   if (!el) return;
   el.className = 'flow-block-check' + (isDone ? ' done' : hasAny ? ' partial' : '');
   el.textContent = isDone ? '✓' : hasAny ? '—' : '';
+}
+
+// Записує прикорм в Прикорм_лог напряму при відмітці в розпорядку
+function _saveCfFromSchedule(blockId) {
+  // 'cf_veg_zucchini' → 'veg_zucchini'
+  const foodId = blockId.slice(3);
+  try {
+    google.script.run
+      .withSuccessHandler(function() {
+        toast('🥕 Прикорм записано!', 'ok');
+      })
+      .withFailureHandler(function(e) {
+        toast('✗ Прикорм: ' + e.message, 'err');
+      })
+      .saveCfStatus({
+        foodId    : foodId,
+        status    : 'tried',
+        childName : state.childName || '',
+        note      : '',
+        timestamp : new Date().toISOString()
+      });
+  } catch(e) {}
 }
 
 function isBlockDone(block) {
@@ -2666,6 +3454,162 @@ function setItemRating(blockId, itemId, rating) {
   if (lbl) lbl.textContent = labels[rating] || '';
   // Auto-check the item
   toggleCheckItem(blockId, itemId);
+}
+
+// Тривалість сну
+function calcSleepDuration(startStr, endStr) {
+  if (!startStr || !endStr) return '';
+  const [sh,sm] = startStr.split(':').map(Number);
+  const [eh,em] = endStr.split(':').map(Number);
+  let diff = (eh*60+em) - (sh*60+sm);
+  if (diff < 0) diff += 24*60;
+  const h = Math.floor(diff/60), m = diff%60;
+  return h > 0 ? `${h}г ${m}хв` : `${m}хв`;
+}
+
+// Час засинання встановлено
+function onSleepTimeSet(itemId, timeVal, key) {
+  dayLog.times[itemId] = timeVal;
+  saveDayLog();
+  // Розблоковуємо поле прокидання
+  const wakeInp = document.getElementById('time_' + itemId + '_wake');
+  if (wakeInp) wakeInp.disabled = !timeVal;
+  // Показуємо будильник
+  const parent = document.getElementById('time_' + itemId);
+  if (parent && timeVal) {
+    const next = parent.nextElementSibling;
+    if (next && next.textContent === '⏰') {
+      // вже є
+    } else {
+      const span = document.createElement('span');
+      span.style.fontSize = '14px';
+      span.title = 'Час засинання зафіксовано';
+      span.textContent = '⏰';
+      parent.parentNode.insertBefore(span, parent.nextSibling);
+    }
+  }
+  // Зберігаємо початок сну в Sheets
+  if (timeVal) {
+    const now = new Date();
+    const [h,m] = timeVal.split(':').map(Number);
+    now.setHours(h, m, 0, 0);
+    _syncSleepStartToSheets(itemId, now.toISOString());
+  }
+}
+
+// Час прокидання встановлено
+function onWakeTimeSet(sleepItemId, key, wakeVal) {
+  const wakeKey  = sleepItemId + '_wake';
+  dayLog.times[wakeKey] = wakeVal;
+  dayLog.checked[key]   = true; // авто-виконання блоку
+  saveDayLog();
+  // Оновлюємо тривалість
+  const startVal = dayLog.times[sleepItemId] || '';
+  const dur      = calcSleepDuration(startVal, wakeVal);
+  const wakeInp  = document.getElementById('time_' + wakeKey);
+  if (wakeInp) wakeInp.style.borderColor = 'rgba(112,201,71,.4)';
+  // Знімаємо будильник
+  const alarmSpan = document.querySelector('[title="Час засинання зафіксовано"]');
+  if (alarmSpan) alarmSpan.remove();
+  // Зберігаємо в Sheets sleep log
+  _syncSleepEndToSheets(sleepItemId, wakeVal, startVal, dur);
+  // Оновлюємо прогрес
+  updateDayProgress();
+  if (dur) toast('😴 Сон: ' + dur, 'ok');
+}
+
+// Кнопка "Прокинувся зараз"
+function onWakeNow(sleepItemId, key) {
+  const now  = new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Kiev'}));
+  const val  = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+  const inp  = document.getElementById('time_' + sleepItemId + '_wake');
+  if (inp) { inp.value = val; inp.style.borderColor = 'rgba(112,201,71,.4)'; }
+  onWakeTimeSet(sleepItemId, key, val);
+}
+
+// Синхронізація початку сну в Sheets
+function _syncSleepStartToSheets(itemId, isoTime) {
+  const type       = itemId === 'nap_start' ? 'Денний' : 'Нічний';
+  const storageKey = 'sleepStartRowId_' + itemId;
+  // Не створювати дублікат якщо вже відстежуємо цей сон
+  try {
+    const existing = parseInt(localStorage.getItem(storageKey));
+    if (existing > 1) return;
+  } catch(e) {}
+  // Скидаємо quick sleep щоб не було двох паралельних записів
+  try { localStorage.removeItem('quickSleepRowId'); } catch(e) {}
+  try {
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (r && r.rowId) {
+          try { localStorage.setItem(storageKey, String(r.rowId)); } catch(e2) {}
+        }
+      })
+      .withFailureHandler(function(){})
+      .saveSleepLogStart({
+        sleepType : type,
+        startTime : isoTime,
+        childName : state.childName,
+        date      : isoTime
+      });
+  } catch(e) {}
+}
+
+// Синхронізація кінця сну в Sheets
+function _syncSleepEndToSheets(itemId, wakeTimeStr, startTimeStr, duration) {
+  const type       = itemId === 'nap_start' ? 'Денний' : 'Нічний';
+  const storageKey = 'sleepStartRowId_' + itemId;
+  const kyiv       = function(){ return new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Kiev'})); };
+  const wakeD      = kyiv();
+  const wParts     = wakeTimeStr.split(':').map(Number);
+  wakeD.setHours(wParts[0], wParts[1], 0, 0);
+  const startD     = kyiv();
+  const sParts     = (startTimeStr||'00:00').split(':').map(Number);
+  startD.setHours(sParts[0], sParts[1], 0, 0);
+  let rowId = null;
+  try { rowId = parseInt(localStorage.getItem(storageKey)) || null; } catch(e) {}
+  const payload = {
+    rowId,
+    sleepType  : type,
+    startTime  : startD.toISOString(),
+    endTime    : wakeD.toISOString(),
+    dryNight   : type === 'Нічний' ? '' : 'н/з',
+    fallAsleep : '',
+    moodAfter  : '',
+    quality    : '',
+    note       : duration ? 'Тривалість: ' + duration : '',
+    childName  : state.childName,
+    date       : startD.toISOString()
+  };
+  try {
+    if (rowId) {
+      google.script.run
+        .withSuccessHandler(function(){ try { localStorage.removeItem(storageKey); } catch(e){} })
+        .withFailureHandler(function(){})
+        .updateSleepLog(payload);
+    } else {
+      google.script.run
+        .withSuccessHandler(function(){})
+        .withFailureHandler(function(){})
+        .saveSleepLog(payload);
+    }
+  } catch(e) {}
+}
+
+// Авто-зупинка сну при позначенні іншої активності
+function autoStopSleepIfActive(blockId) {
+  if (blockId === 'nap' || blockId === 'bedtime') return;
+  // Шукаємо чи є незакритий сон
+  const napStart = dayLog.times['nap_start'];
+  const napWake  = dayLog.times['nap_start_wake'];
+  if (napStart && !napWake) {
+    const now = new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Kiev'}));
+    const val = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+    // Знаходимо key для nap_start
+    const key = 'nap_nap_start';
+    onWakeTimeSet('nap_start', key, val);
+    toast('😴 Денний сон автоматично завершено (' + val + ')', 'info', 4000);
+  }
 }
 
 // ── ІГРИ ─────────────────────────────────────────
@@ -2976,7 +3920,10 @@ function loadSettingsUI() {
   const cm=document.getElementById('currentMonth'); if(cm) cm.value=state.currentMonth||1;
   const ca=document.getElementById('allergens'); if(ca) ca.value=state.allergens||'';
   const hu=document.getElementById('hubUrl'); if(hu) hu.value=getHubUrl();
+  // Дата старту програми
+  const ps=document.getElementById('programStartDate'); if(ps) ps.value=state.programStartDate||'';
   updateHeroAge();
+  updateProgramStartInfo();   // оновлюємо підпис
   // Автозаповнення віку в оцінці
   const age=calcAgeMonths();
   const aa=document.getElementById('assessAge'); if(aa&&!aa.value&&age>0) aa.value=age;
@@ -3107,26 +4054,108 @@ function loadMeasHistory() {
   c.innerHTML = '<div class="card-text" style="text-align:center">⏳ Завантаження...</div>';
   try {
     google.script.run
-      .withSuccessHandler(function(rows) {
-        if (!rows || !rows.length) {
+      .withSuccessHandler(function(data) {
+        if (!data || data.status === 'empty' || !data.points || !data.points.length) {
           c.innerHTML = '<div class="card-text">Вимірювань ще немає.</div>';
           return;
         }
-        c.innerHTML = rows.slice(0,10).map(r => `
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05)">
-            <div>
-              <div style="font-size:12px;font-weight:700;color:var(--text)">${r.date || ''}</div>
-              <div style="font-size:11px;color:var(--soft)">${r.age ? r.age+' міс.' : ''}</div>
-            </div>
-            <div style="text-align:right;font-size:13px;color:var(--sky)">
-              ${r.height ? '📏 '+r.height+' см' : ''}
-              ${r.weight ? ' · ⚖️ '+r.weight+' кг' : ''}
-            </div>
-          </div>`).join('');
+        renderGrowthChart(c, data.points);
       })
-      .withFailureHandler(function() { c.innerHTML = '<div class="card-text">Недоступно.</div>'; })
-      .getMeasurements();
-  } catch(e) { c.innerHTML = '<div class="card-text">Apps Script недоступний.</div>'; }
+      .withFailureHandler(function() {
+        c.innerHTML = '<div class="card-text">Недоступно.</div>';
+      })
+      .getGrowthChartData();
+  } catch(e) {
+    c.innerHTML = '<div class="card-text">Apps Script недоступний.</div>';
+  }
+}
+
+function renderGrowthChart(container, points) {
+  const W = 320, H = 200, pL = 42, pR = 12, pT = 18, pB = 32;
+  const pw = W - pL - pR, ph = H - pT - pB;
+
+  const hPts = points.filter(p => p.height !== null && p.height !== '');
+  const wPts = points.filter(p => p.weight !== null && p.weight !== '');
+  const ages  = points.map(p => +p.age);
+  const minA  = Math.min(...ages), maxA = Math.max(...ages);
+
+  const xS = a => pL + ((+a - minA) / (maxA - minA || 1)) * pw;
+
+  // Height scale
+  const hs = hPts.map(p => +p.height);
+  const minH = Math.min(...hs) - 2, maxH = Math.max(...hs) + 2;
+  const yH = h => pT + ph - ((+h - minH) / (maxH - minH || 1)) * ph;
+
+  // Weight scale
+  const ws = wPts.map(p => +p.weight);
+  const minW = Math.min(...ws) - 0.5, maxW = Math.max(...ws) + 0.5;
+  const yW = w => pT + ph - ((+w - minW) / (maxW - minW || 1)) * ph;
+
+  // Paths
+  const hPath = hPts.map((p,i) => `${i?'L':'M'}${xS(p.age).toFixed(1)},${yH(p.height).toFixed(1)}`).join(' ');
+  const wPath = wPts.map((p,i) => `${i?'L':'M'}${xS(p.age).toFixed(1)},${yW(p.weight).toFixed(1)}`).join(' ');
+
+  // Dots + labels for height
+  const hDots = hPts.map(p => `
+    <circle cx="${xS(p.age).toFixed(1)}" cy="${yH(p.height).toFixed(1)}" r="3.5" fill="#219EBC"/>
+    <text x="${xS(p.age).toFixed(1)}" y="${(yH(p.height)-7).toFixed(1)}" text-anchor="middle"
+      font-size="9" fill="#219EBC">${p.height}</text>`).join('');
+
+  // Dots + labels for weight
+  const wDots = wPts.map(p => `
+    <circle cx="${xS(p.age).toFixed(1)}" cy="${yW(p.weight).toFixed(1)}" r="3.5" fill="#FFB703"/>
+    <text x="${xS(p.age).toFixed(1)}" y="${(yW(p.weight)+15).toFixed(1)}" text-anchor="middle"
+      font-size="9" fill="#FFB703">${p.weight}</text>`).join('');
+
+  // X axis labels (age)
+  const xLabels = points.map(p =>
+    `<text x="${xS(p.age).toFixed(1)}" y="${(pT+ph+20).toFixed(1)}"
+      text-anchor="middle" font-size="9" fill="#8899bb">${p.age}м</text>`).join('');
+
+  // Y axis ticks (left = height)
+  const hTicks = [minH, (minH+maxH)/2, maxH].map(v =>
+    `<text x="${pL-5}" y="${(yH(v)+3).toFixed(1)}" text-anchor="end" font-size="9" fill="#219EBC">${v.toFixed(0)}</text>
+     <line x1="${pL}" y1="${yH(v).toFixed(1)}" x2="${pL+pw}" y2="${yH(v).toFixed(1)}"
+       stroke="rgba(255,255,255,.05)" stroke-width="1"/>`).join('');
+
+  const svg = `
+<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"
+  style="width:100%;max-width:${W}px;display:block;margin:0 auto">
+  <!-- grid -->
+  ${hTicks}
+  <!-- lines -->
+  <path d="${hPath}" fill="none" stroke="#219EBC" stroke-width="2" stroke-linejoin="round"/>
+  <path d="${wPath}" fill="none" stroke="#FFB703" stroke-width="2" stroke-linejoin="round" stroke-dasharray="5,3"/>
+  <!-- dots -->
+  ${hDots}
+  ${wDots}
+  <!-- x labels -->
+  ${xLabels}
+  <!-- axes -->
+  <line x1="${pL}" y1="${pT}" x2="${pL}" y2="${pT+ph}" stroke="rgba(255,255,255,.15)" stroke-width="1"/>
+  <line x1="${pL}" y1="${pT+ph}" x2="${pL+pw}" y2="${pT+ph}" stroke="rgba(255,255,255,.15)" stroke-width="1"/>
+  <!-- legend -->
+  <line x1="${pL}" y1="${pT-8}" x2="${pL+18}" y2="${pT-8}" stroke="#219EBC" stroke-width="2"/>
+  <text x="${pL+22}" y="${pT-5}" font-size="9" fill="#219EBC">Ріст (см)</text>
+  <line x1="${pL+80}" y1="${pT-8}" x2="${pL+98}" y2="${pT-8}" stroke="#FFB703" stroke-width="2" stroke-dasharray="5,3"/>
+  <text x="${pL+102}" y="${pT-5}" font-size="9" fill="#FFB703">Вага (кг)</text>
+</svg>`;
+
+  // Table below chart
+  const rows = points.slice().reverse().map(p => `
+    <div style="display:flex;justify-content:space-between;padding:6px 0;
+      border-bottom:1px solid rgba(255,255,255,.05);font-size:12px">
+      <span style="color:var(--soft)">${p.date ? String(p.date).slice(0,10) : ''} · ${p.age} міс.</span>
+      <span>
+        ${p.height ? `<span style="color:#219EBC">📏 ${p.height} см</span>` : ''}
+        ${p.weight ? `<span style="color:#FFB703;margin-left:8px">⚖️ ${p.weight} кг</span>` : ''}
+        ${p.head   ? `<span style="color:var(--purple);margin-left:8px">🔵 ${p.head} см</span>` : ''}
+      </span>
+    </div>`).join('');
+
+  container.innerHTML = svg +
+    `<div style="margin-top:12px;font-size:11px;color:var(--soft);margin-bottom:6px">Останні записи:</div>` +
+    rows;
 }
 
 // ═══════════════════════════════════════════════
@@ -3226,12 +4255,22 @@ function loadPharmacy() {
   } catch(e) { c.innerHTML = '<div class="card"><div class="card-text">Apps Script недоступний.</div></div>'; }
 }
 
+function fmtExpiry(val) {
+  if (!val) return '';
+  try {
+    const d = new Date(val);
+    if (isNaN(d)) return ' · до ' + val;
+    return ' · до ' + d.toLocaleDateString('uk', {day:'2-digit', month:'2-digit', year:'numeric'});
+  } catch(e) { return ' · до ' + val; }
+}
+
 function renderPharmacy(meds) {
   pharmacyCache = meds || [];
   const c = document.getElementById('pharmacyList');
   if (!c) return;
   if (!meds || !meds.length) {
     c.innerHTML = '<div class="card"><div class="card-text">Аптечка порожня. Додайте перші ліки.</div></div>';
+    renderTodayMedLog(); // ← показати журнал навіть якщо аптечка порожня
     return;
   }
   c.innerHTML = meds.map((m, i) => {
@@ -3240,7 +4279,7 @@ function renderPharmacy(meds) {
     const doses = dose > 0 ? Math.floor(qty / dose) : 0;
     const lvl   = doses <= 0 ? 'low' : doses <= 3 ? 'warn' : 'ok';
     const icon  = { Сироп:'🍶', Таблетки:'💊', Краплі:'💧', Мазь:'🧴', Свічки:'🕯️', Порошок:'🧂' }[m.form] || '💊';
-    const expiry = m.expiry ? ' · до ' + m.expiry : '';
+    const expiry = fmtExpiry(m.expiry);
     const warn  = doses <= 0 ? '⚠ Закінчилось!' : doses <= 3 ? `⚠ Залишилось ${doses} доз` : `${doses} доз залишилось`;
     return `<div class="med-card ${lvl}" id="medcard_${i}">
       <div class="med-icon">${icon}</div>
@@ -3657,6 +4696,7 @@ function showSection(id) {
   document.querySelectorAll('.tab').forEach(t => { if(t.textContent.includes(kw)) t.classList.add('active'); });
   document.querySelectorAll('.nav-item').forEach(n => { if(n.textContent.includes(kw)||n.textContent.includes(id==='today'?'День':kw)) n.classList.add('active'); });
   if (id === 'pharmacy'    && typeof loadPharmacy     === 'function') loadPharmacy();
+  if (id === 'prescriptions'  && typeof loadRx       === 'function') loadRx();
   if (id === 'vaccination' && typeof loadVaccinations === 'function') loadVaccinations();
   else if (id === 'vaccination') {
     const c = document.getElementById('vaccList');
@@ -3667,12 +4707,55 @@ function showSection(id) {
 
 // ── Wire SEC_KEYWORDS for pharmacy ───────────────────────────────
 
+
+
 // ═══════════════════════════════════════════════
 //  START
 // ═══════════════════════════════════════════════
 init();
 // Перевіряємо патчі через 2 сек (не блокуємо старт)
 setTimeout(checkPatches, 2000);
+
+// ── Фонова синхронізація ──────────────────────────────────────
+// Кожні 5 хвилин — тягнемо актуальний стан з Sheets
+// Якщо сервер новіший — оновлюємо UI тихо
+setInterval(function() {
+  SyncEngine.pull(function() {
+    const sec = document.getElementById('sec-today');
+    if (sec && sec.classList.contains('active')) {
+      buildDayFlow();
+    }
+  });
+}, 5 * 60 * 1000);
+
+// При поверненні на вкладку браузера / розблокуванні телефону
+document.addEventListener('visibilitychange', function() {
+    if (!document.hidden) {
+      SyncEngine.pull(function() {
+        const sec = document.getElementById('sec-today');
+        if (sec && sec.classList.contains('active')) {
+          buildDayFlow();
+        }
+      });
+    }
+  });
+
+  // Оновлюємо індикатор сну кожну хвилину (elapsed time + cross-device)
+  setInterval(function() {
+    const sleepTime = dayLog.times['nap_start'] || '';
+    const wakeTime  = dayLog.times['nap_start_wake'] || '';
+    if (!sleepTime || wakeTime) return; // сон не активний
+    // Оновлюємо тільки napStatus у заголовку без повного rebuild
+    const fbEl = document.getElementById('fb_nap');
+    if (!fbEl) return;
+    const nameEl = fbEl.querySelector('.flow-block-name');
+    if (!nameEl) return;
+    const now     = new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Kiev'}));
+    const elapsed = calcSleepDuration(sleepTime, now.toTimeString().slice(0,5));
+    // Замінюємо тільки індикатор
+    const old = nameEl.querySelector('.nap-active-indicator');
+    if (old) old.textContent = '⏰ сплять · ' + elapsed;
+  }, 60000);
 </script>
  
 </body>

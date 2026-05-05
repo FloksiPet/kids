@@ -21,8 +21,8 @@
 //    (один рядок = один прийом на день; якщо 3 рази → 3 рядки)
 // ═══════════════════════════════════════════════════════════════════
 
-const PRESC_SHEET   = 'Рецепти';
-const PRESC_TIMES   = 'Рецепти_прийоми';
+const PRESC_SHEET = 'Мед_рецепти';
+const PRESC_TIMES = 'Мед_прийоми';
 
 const PRESC_HEADERS = [
   'ID','Дитина','Назва_ліків','Форма','Доза',
@@ -136,7 +136,9 @@ function _rowToRx(r) {
 }
 
 function _readAllTimes(ss) {
-  const sh = ss.getSheetByName(PRESC_TIMES);
+  const sh = ss.getSheetByName(PRESC_TIMES)
+            || ss.getSheetByName('Рецепти_прийоми')
+            || ss.getSheetByName('Мед_прийоми');
   if (!sh || sh.getLastRow() < 2) return {};
   const map = {};
   sh.getRange(2, 1, sh.getLastRow()-1, 4).getValues()
@@ -144,9 +146,19 @@ function _readAllTimes(ss) {
     .forEach(r => {
       const rxId = String(r[0]).trim();
       if (!map[rxId]) map[rxId] = [];
+      // Конвертуємо Date-об'єкт у "HH:mm" одразу при читанні
+      let rawTime = r[2];
+      let timeStr = '';
+      if (rawTime instanceof Date) {
+        const h = String(rawTime.getHours()).padStart(2,'0');
+        const m = String(rawTime.getMinutes()).padStart(2,'0');
+        timeStr = h + ':' + m;
+      } else {
+        timeStr = String(rawTime || '').trim();
+      }
       map[rxId].push({
         num  : parseInt(r[1]) || map[rxId].length + 1,
-        time : String(r[2] || '').trim(),
+        time : timeStr,
         note : String(r[3] || '').trim()
       });
     });
@@ -312,7 +324,9 @@ function updatePrescriptionTime(rxId, doseNum, newTime, rebuildRest) {
     const rx  = _findRx(ss, rxId);
     if (!rx) return { status:'error', message:'Рецепт не знайдено' };
 
-    const tsh  = ss.getSheetByName(PRESC_TIMES);
+    const tsh = ss.getSheetByName(PRESC_TIMES)
+              || ss.getSheetByName('Рецепти_прийоми')
+              || ss.getSheetByName('Мед_прийоми');
     if (!tsh || tsh.getLastRow() < 2) return { status:'error' };
 
     const allRows = tsh.getRange(2,1,tsh.getLastRow()-1,4).getValues();
